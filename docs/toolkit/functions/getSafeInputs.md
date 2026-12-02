@@ -10,7 +10,7 @@
 function getSafeInputs<K>(inputs?, ...keys): Omit<ActionInputs, K>;
 ```
 
-Defined in: [src/toolkit/action.ts:84](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L84)
+Defined in: [src/toolkit/action.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L105)
 
 Filters out specified keys from the action inputs object.
 
@@ -20,19 +20,18 @@ This is useful for removing sensitive information such as tokens from the inputs
 
 | Type Parameter |
 | ------ |
-| <a id="type-parameter-k"></a> `K` *extends* `string` \| `number` |
+| <a id="type-parameter-k"></a> `K` *extends* keyof [`ActionInputs`](../classes/ActionInputs.md) |
 
 ## Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `inputs?` | \{ \[`key`: `string`\]: `unknown`; `dryRun`: `boolean`; \} | The action inputs object to filter. |
-| `inputs.dryRun` | `boolean` | Indicates if the action should run in dry-run mode. |
+| `inputs?` | [`ActionInputs`](../classes/ActionInputs.md) | The action inputs object to filter. |
 | ...`keys?` | `K`[] | The keys to remove from the inputs object. |
 
 ## Returns
 
-`Omit`\<[`ActionInputs`](../type-aliases/ActionInputs.md), `K`\>
+`Omit`\<[`ActionInputs`](../classes/ActionInputs.md), `K`\>
 
 A new object with the specified keys removed from the inputs.
 

@@ -30,25 +30,21 @@ export type OctokitClient = ReturnType<typeof github.getOctokit>
  * @param octokit The Octokit client to check authentication for.
  * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
  * @returns A promise that resolves to true if authenticated, false otherwise.
+ * @throws Error if authentication fails and `failOnError` is set to true.
  */
 export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError = false): Promise<boolean> {
 	try {
 		const { data, status } = await octokit.rest.rateLimit.get()
 		const result = status === 200 && data?.rate?.limit !== undefined
-		if (result) {
-			core.debug('Octokit successfully authenticated with the GitHub API.')
-		}
+		if (result) core.info('Octokit successfully authenticated with the GitHub API.')
 		return result
 	} catch (err: unknown) {
 		const msg = (err as Error).message
 		const status = (err as Error & { status?: number }).status
-		const statusMsg = `Octokit failed to authenticate with the GitHub API: ${JSON.stringify({ status, msg }, null, 2)}`
-
-		if (failOnError) {
-			// eslint-disable-next-line preserve-caught-error
-			throw new Error(statusMsg)
-		}
-
+		const causeMsg = `${JSON.stringify({ status, msg }, null, 2)}`
+		const statusMsg = `Octokit failed to authenticate with the GitHub API` as string
+		;(err as Error).message = causeMsg
+		if (failOnError) throw new Error(statusMsg, { cause: err })
 		core.debug(statusMsg)
 		return false
 	}
@@ -63,19 +59,15 @@ export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError
  * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
  * @returns A promise that resolves to an authenticated Octokit client instance, or undefined if authentication fails.
  */
-export async function getAuth(token: string, failOnError = false): Promise<OctokitClient | undefined> {
+export async function getAuth(token?: string, failOnError = false): Promise<OctokitClient | undefined> {
 	if (!token?.trim()) {
 		const noTokenMsg = 'GitHub token is empty or missing.'
 		if (failOnError) throw new Error(noTokenMsg)
-		core.debug(noTokenMsg)
+		if (token !== undefined) core.warning(noTokenMsg)
 		return undefined
 	}
-
 	const octokit: OctokitClient = github.getOctokit(token)
-
-	const isAuthenticated = await isOctokitAuthenticated(octokit)
-	// console.debug('Octokit authentication check completed.')
-	// console.debug(`Octokit authentication result: ${isAuthenticated}`)
+	const isAuthenticated = await isOctokitAuthenticated(octokit, failOnError)
 	if (!isAuthenticated) return undefined
 	return octokit
 }

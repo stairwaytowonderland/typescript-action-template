@@ -13,6 +13,15 @@ import { context } from '@actions/github'
 import { Action, Inputs } from './action.js'
 
 /**
+ * Retrieves the sanitized action inputs as an instance of the Inputs class.
+ *
+ * @returns An instance of the Inputs class containing the sanitized action inputs.
+ */
+export function getInputs(): Inputs {
+	return new Inputs()
+}
+
+/**
  * Runs the main logic for the GitHub Action.
  *
  * Gathers inputs and invokes the run function.
@@ -22,19 +31,20 @@ import { Action, Inputs } from './action.js'
 export const run = async (): Promise<void> => {
 	try {
 		core.debug('Starting your GitHub action...')
-		const inputs = Inputs.getInputs()
+		const inputs = getInputs()
 		const action = new Action(context, inputs)
 		await action.run()
 
 		core.debug('Your GitHub action completed successfully!')
-		process.exit(0)
-	} catch (error: unknown) {
+		// process.exit(0)
+	} catch (error) {
 		if (error instanceof Error) {
-			core.setFailed(error.message)
+			const message = error.cause ? `${error.message}: ${error.cause}` : `${error.message}`
+			core.setFailed(message)
 		} else {
 			core.setFailed(String(error))
 		}
-		process.exit(1)
+		// process.exit(1)
 	}
 }
 

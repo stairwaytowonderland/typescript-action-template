@@ -21,7 +21,7 @@ import { actionMock, actionRunMock } from '../__fixtures__/action.js'
 // import main from '../__fixtures__/action.js'
 
 // Import utility functions for mocking inputs and capturing outputs during tests
-import { mockGetInput, mockGetBooleanInput, mockSetOutput } from '#toolkit/__utils__/mocks.js'
+import { mockGetInput } from '#toolkit/__utils__/mocks.js'
 
 /*
  * Mocks should be declared before the module being tested is imported.
@@ -39,70 +39,53 @@ jest.unstable_mockModule('../src/action.js', actionRunMock)
 
 // The module being tested should be imported dynamically. This ensures that the
 // mocks are used in place of any actual dependencies.
-const { run } = await import('../src/main.js')
+const { Inputs } = await import('../src/action.js')
+const { getInputs, run } = await import('../src/main.js')
+
+test('getInputs returns an Inputs instance', () => {
+	const result = getInputs()
+
+	expect(result).toBeInstanceOf(Inputs)
+})
 
 describe('Main Entry', () => {
 	let exitSpy: jest.SpiedFunction<typeof process.exit>
-	let outputs: Record<string, string>
 	let inputs: Record<string, string>
 
 	beforeEach(() => {
-		// Clear and reset any previous mocks to ensure a clean state for each test.
-		jest.clearAllMocks()
-		jest.resetAllMocks()
+		// Define the default inputs for the test.
+		inputs = {
+			milliseconds: '500',
+		}
 
 		// Intercept process.exit so it doesn't physically crash the Jest runner
 		exitSpy = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never)
 
 		// Mock the process.stdout.write method to prevent actual console output during tests.
 		jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
-	})
 
-	beforeEach(() => {
-		inputs = {
-			'github-token': 'mock-token',
-			'dry-run': 'false',
-			milliseconds: '500',
-		}
-	})
-
-	beforeEach(() => {
+		// Mock the inputs for the action using the provided utility function.
 		mockGetInput(inputs)
-		mockGetBooleanInput({
-			'dry-run': inputs['dry-run'] === 'true',
-		})
 
-		// Mock the actionMock to always resolve successfully for testing purposes.
-		// actionMock.mockImplementation(() => Promise.resolve())
-
+		// Mock the implementation of the action to simulate its behavior during tests.
 		actionMock.mockImplementation(async () => {
 			const ms = parseInt(core.getInput('milliseconds'), 10)
 			if (isNaN(ms)) throw new Error('milliseconds is not a number')
-
 			core.setOutput('time', new Date().toTimeString())
 		})
-
-		// Capture output during tests
-		outputs = mockSetOutput()
 	})
 
-	// Restore the process.exit mock after each test
 	afterEach(() => {
+		// Restore the process.exit mock after each test
 		exitSpy.mockRestore()
+
+		// Clear and reset any previous mocks to ensure a clean state for each test.
+		jest.clearAllMocks()
+		jest.resetAllMocks()
 	})
 
 	test('Sets the time output', async () => {
 		await run()
-
-		// Verify that the outputs object contains the expected time output.
-		// Use objectContaining to allow other outputs to exist.
-		// This ensures that the outputs object contains at least the expected time output,
-		// while allowing other outputs to exist as well.
-		expect(outputs).toEqual(
-			expect.objectContaining({
-				time: expect.stringMatching(/^\d{2}:\d{2}:\d{2}/),
-			})
-		)
 
 		// Verify the time output was set.
 		// Use the nth call to verify the correct output was set.
@@ -123,16 +106,34 @@ describe('Main Entry', () => {
 		// Verify that the action was marked as failed.
 		expect(core.setFailed).toHaveBeenNthCalledWith(1, 'milliseconds is not a number')
 	})
+})
 
-	// Unlikely scenario: the rejection is not an instance of Error
-	// This test satisfies missing coverage for non-Error rejections
-	test('handles a rejection catch block flow with a non-Error rejection', async () => {
-		const error = { message: 'Mocked Failure' }
-
+describe('Error Handling', () => {
+	test('handles a standard Error rejection', async () => {
+		const error = new Error('Mocked Failure')
 		actionMock.mockRejectedValueOnce(error)
 
-		await run()
+		await expect(run()).resolves.toBeUndefined()
+		expect(core.setFailed).toHaveBeenNthCalledWith(1, 'Mocked Failure')
+	})
 
-		expect(exitSpy).toHaveBeenCalledWith(1)
+	test('handles an Error rejection with a cause', async () => {
+		const error = new Error('Mocked Failure', { cause: 'Root cause' })
+		actionMock.mockRejectedValueOnce(error)
+
+		await expect(run()).resolves.toBeUndefined()
+		expect(core.setFailed).toHaveBeenNthCalledWith(1, 'Mocked Failure: Root cause')
+	})
+
+	test('handles a non-Error rejection in the else branch', async () => {
+		const error = 'Mocked Failure'
+		actionMock.mockRejectedValueOnce(error)
+
+		await expect(run()).resolves.toBeUndefined()
+		expect(core.setFailed).toHaveBeenNthCalledWith(1, 'Mocked Failure')
+
+		// Use the exitSpy to verify that process.exit was called with the correct exit code.
+		// Only applicable if the action calls process.exit on failure.
+		// expect(exitSpy).toHaveBeenCalledWith(1)
 	})
 })

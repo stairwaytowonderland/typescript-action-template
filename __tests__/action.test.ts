@@ -13,104 +13,67 @@ import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
 
 // Import utility functions for mocking inputs and capturing outputs during tests
-import { mockGetInput, mockGetBooleanInput } from '#toolkit/__utils__/mocks.js'
+import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
 
 // Type-only imports are safe at the top
 import type { GitHubContext } from '#toolkit'
-import { millisecondsFromInput } from '../src/utils.js'
 
 // 1. Declare module mocks FIRST (do NOT mock ../src/action.js here)
+const toolkit = await import('#toolkit')
+
 jest.unstable_mockModule('@actions/core', () => core)
+jest.unstable_mockModule('#toolkit', () => ({
+	...toolkit,
+	getAuth: mockGetAuth,
+}))
 
 // 2. Dynamically import the modules under test AFTER mocks are registered
 const { Action, Inputs } = await import('../src/action.js')
 
 describe('Action Logic', () => {
-	let inputs: InstanceType<typeof Inputs>
+	let inputs: Record<string, string>
 
 	beforeEach(() => {
+		inputs = {
+			// * Uncomment the following if using a 'token' input
+			/* token: 'mock-token', */
+
+			dryRun: 'false',
+			milliseconds: '500',
+		}
+		mockGetBooleanInput({
+			'dry-run': inputs.dryRun === 'true',
+		})
+	})
+
+	afterEach(() => {
 		// Clear any previous mocks to ensure a clean state for each test
 		jest.clearAllMocks()
 		// Restore any mocks or spies that were set up during the tests
 		jest.restoreAllMocks()
 	})
 
-	beforeEach(() => {
-		inputs = new Inputs({
-			// token: 'mock-token',
-			dryRun: false,
-			milliseconds: '500',
-		})
-	})
-
-	describe('Inputs', () => {
-		test('falls back to empty string when milliseconds input is undefined', () => {
-			mockGetBooleanInput({ 'dry-run': false })
-			mockGetInput({ milliseconds: undefined as unknown as string })
-
-			const emptyInputs = new Inputs()
-			expect(emptyInputs.milliseconds).toBe('')
-		})
-
-		describe('getInputs', () => {
-			beforeEach(() => {
-				mockGetInput({
-					// 'github-token': inputs.token as string,
-					milliseconds: inputs.milliseconds as string,
-				})
-				mockGetBooleanInput({
-					'dry-run': true,
-				})
-			})
-
-			test('returns an object with the specified inputs', () => {
-				const retrievedInputs = Inputs.getInputs()
-				expect(retrievedInputs).toHaveProperty('dryRun')
-				expect(typeof retrievedInputs.dryRun).toBe('boolean')
-				expect(retrievedInputs.dryRun).toBe(true)
-				expect(retrievedInputs).toHaveProperty('milliseconds')
-				expect(retrievedInputs.milliseconds).toBe('500')
-				// expect(retrievedInputs).toHaveProperty('token')
-				// expect(retrievedInputs.token).toBe('mock-token')
-			})
-		})
-	})
-
 	describe('Action', () => {
-		test('initializes with default values', () => {
-			const action = new Action(github.context as GitHubContext, inputs)
-			expect(action.dryRun).toBe(false)
-			expect(action.actor).toBeDefined()
-			expect(action.repo).toBeDefined()
-			expect(action.inputs).toBeDefined()
-		})
+		test('Action actor and repo getters return expected values', () => {
+			const action = new Action(github.context as GitHubContext, new Inputs())
 
-		test('falls back to false when inputs.dryRun is undefined', () => {
-			const noDryRunInputs = { ...inputs, dryRun: undefined } as unknown as InstanceType<typeof Inputs>
-			const action = new Action(github.context as GitHubContext, noDryRunInputs)
-			expect(action.dryRun).toBe(false)
-		})
-
-		test('get actor from action', () => {
-			const action = new Action(github.context as GitHubContext, inputs)
-			expect(action.actor).toBeDefined()
-		})
-
-		test('get repo from action', () => {
-			const action = new Action(github.context as GitHubContext, inputs)
-			expect(action.repo).toBeDefined()
-		})
-
-		test('get safeInputs from action', () => {
-			const action = new Action(github.context as GitHubContext, inputs)
-			expect(action.safeInputs).toBeDefined()
-			expect(action.safeInputs).not.toHaveProperty('token')
+			expect(action.actor).toBe(github.context.actor)
+			expect(action.repo).toEqual(
+				expect.objectContaining({
+					owner: github.context.repo.owner,
+					repo: github.context.repo.repo,
+				})
+			)
 		})
 
 		test('run logs result and sets time output', async () => {
 			jest.useFakeTimers()
-			const action = new Action(github.context as GitHubContext, inputs)
-			const ms = millisecondsFromInput(inputs.milliseconds)
+			mockGetInput({
+				'github-token': inputs.token,
+				milliseconds: inputs.milliseconds,
+			})
+			const action = new Action(github.context as GitHubContext, new Inputs())
+			const ms = parseInt(inputs.milliseconds)
 
 			try {
 				const runPromise = action.run()
@@ -122,6 +85,19 @@ describe('Action Logic', () => {
 			}
 
 			expect(core.setOutput).toHaveBeenCalledWith('time', expect.stringMatching(/^\d{2}:\d{2}:\d{2}/))
+		})
+
+		test('run fails when getAuth returns undefined for an empty token', async () => {
+			mockGetAuth.mockResolvedValueOnce(undefined)
+
+			const action = new Action(github.context as GitHubContext, new Inputs())
+			action.inputs.token = ''
+
+			const result = await action.run()
+
+			expect(core.setFailed).toHaveBeenCalledWith('Failed to obtain an authenticated Octokit instance.')
+			expect(core.setOutput).not.toHaveBeenCalled()
+			expect(result).toBeUndefined()
 		})
 	})
 })

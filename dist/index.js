@@ -39796,6 +39796,21 @@ function debug(message) {
 function error(message, properties = {}) {
     issueCommand('error', toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
+/**
+ * Adds a warning issue
+ * @param message warning issue message. Errors will be converted to string via toString()
+ * @param properties optional properties to add to the annotation.
+ */
+function warning(message, properties = {}) {
+    issueCommand('warning', toCommandProperties(properties), message instanceof Error ? message.toString() : message);
+}
+/**
+ * Writes info to log with console.log.
+ * @param message info message
+ */
+function info(message) {
+    process.stdout.write(message + os.EOL);
+}
 
 class Context {
     /**
@@ -68793,6 +68808,15 @@ var __awaiter = (undefined && undefined.__awaiter) || function (thisArg, _argume
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+function getAuthString(token, options) {
+    if (!token && !options.auth) {
+        throw new Error('Parameter token or opts.auth is required');
+    }
+    else if (token && options.auth) {
+        throw new Error('Parameters token and opts.auth may not both be specified');
+    }
+    return typeof options.auth === 'string' ? options.auth : `token ${token}`;
+}
 function getProxyAgent(destinationUrl) {
     const hc = new libExports.HttpClient();
     return hc.getAgent(destinationUrl);
@@ -68810,6 +68834,19 @@ function getProxyFetch(destinationUrl) {
 }
 function getApiBaseUrl() {
     return process.env['GITHUB_API_URL'] || 'https://api.github.com';
+}
+function getUserAgentWithOrchestrationId(baseUserAgent) {
+    var _a;
+    const orchId = (_a = process.env['ACTIONS_ORCHESTRATION_ID']) === null || _a === void 0 ? void 0 : _a.trim();
+    if (orchId) {
+        const sanitizedId = orchId.replace(/[^a-z0-9_.-]/gi, '_');
+        const tag = `actions_orchestration_id/${sanitizedId}`;
+        if (baseUserAgent === null || baseUserAgent === void 0 ? void 0 : baseUserAgent.includes(tag))
+            return baseUserAgent;
+        const ua = baseUserAgent ? `${baseUserAgent} ` : '';
+        return `${ua}${tag}`;
+    }
+    return baseUserAgent;
 }
 
 function getUserAgent() {
@@ -69538,10 +69575,39 @@ const isUnstringifiable = (val) =>
  * @returns {boolean} True if the value is a RawJSON instance.
  */
 const isRawJSON = (val) =>
-  val !== null &&
-  typeof val === "object" &&
-  val.constructor &&
-  val.constructor.name === "RawJSON";
+  typeof JSON.isRawJSON === "function" && JSON.isRawJSON(val);
+
+/**
+ * Decodes custom-format BigInt strings and unescapes noise strings.
+ *
+ * @param {any} value Candidate value to decode.
+ * @returns {any} Converted BigInt, unescaped noise string, or original value.
+ */
+const decodeMarkedString = (value) => {
+  if (typeof value !== "string") return value;
+
+  if (customFormat.test(value)) return BigInt(value.slice(0, -1));
+
+  if (noiseValue.test(value)) return value.slice(0, -1);
+
+  return value;
+};
+
+/**
+ * Invokes a user reviver function if provided, preserving receiver and arguments.
+ *
+ * @param {Reviver | undefined} reviver Custom reviver callback.
+ * @param {any} thisArg Receiver value (`this`) for the callback.
+ * @param {string | number | undefined} key Current property key or array index.
+ * @param {any} value Current value.
+ * @param {{ source: string }} [context] Native JSON.parse reviver context when available.
+ * @returns {any} Transformed value or original value when reviver is absent.
+ */
+const applyUserReviver = (reviver, thisArg, key, value, context) => {
+  if (typeof reviver !== "function") return value;
+
+  return reviver.call(thisArg, key, value, context);
+};
 
 /**
  * Iteratively converts a JS value to a JSON string.
@@ -69558,10 +69624,11 @@ const stringifyIteratively = (rootValue, replacer, spaceParam) => {
   const propertyList = Array.isArray(replacer)
     ? new Set(replacer.map(String))
     : null;
+  const supportsRawJSON = "rawJSON" in JSON;
 
   /**
-   * Prepares a value for stringification by resolving toJSON, handling BigInts,
-   * applying custom replacers, and unwrapping primitive objects.
+   * Prepares a value for stringification by resolving toJSON, applying custom replacers,
+   * handling BigInts/noise strings, and unwrapping primitive objects.
    *
    * @param {object|Array} parent The parent object or array holding the value.
    * @param {string} key The key associated with the value.
@@ -69576,20 +69643,6 @@ const stringifyIteratively = (rootValue, replacer, spaceParam) => {
       val = val.toJSON(key);
     }
 
-    const isNoise = typeof val === "string" && noiseValue.test(val);
-
-    if (isNoise) return val + "n";
-
-    const isBigInt = typeof val === "bigint";
-
-    if (isBigInt) {
-      const supportsRawJSON = "rawJSON" in JSON;
-
-      if (supportsRawJSON) return JSON.rawJSON(val.toString());
-
-      return val.toString() + "n";
-    }
-
     const isPostReplacerObject = val !== null && typeof val === "object";
 
     if (isPostReplacerObject) {
@@ -69601,6 +69654,16 @@ const stringifyIteratively = (rootValue, replacer, spaceParam) => {
       if (isPrimitiveWrapper) {
         val = val.valueOf();
       }
+    }
+
+    if (!supportsRawJSON && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+
+    if (typeof val === "bigint") {
+      if (supportsRawJSON) return JSON.rawJSON(val.toString());
+
+      return val.toString() + "n";
     }
 
     return val;
@@ -69760,6 +69823,44 @@ const stringifyIteratively = (rootValue, replacer, spaceParam) => {
 };
 
 /**
+ * Builds a native JSON.stringify replacer callback that filters object keys by allowlist,
+ * invokes custom replacers on original values, marks noise strings, and maps BigInts.
+ *
+ * @param {Replacer | Array<string | number> | null | undefined} replacer User replacer function or property allowlist.
+ * @param {(val: bigint) => any} mapBigInt Mapper converting BigInt values to JSON.rawJSON or suffixed strings.
+ * @param {boolean} markNoise Whether to append an extra `"n"` to noise strings for fallback unescaping.
+ * @returns {(this: any, key: string, val: any) => any} Replacer callback for native JSON.stringify.
+ */
+const createStringifyReplacer = (replacer, mapBigInt, markNoise) => {
+  const propertyList = Array.isArray(replacer)
+    ? new Set(replacer.map(String))
+    : null;
+
+  return function (key, val) {
+    const isTopLevel = key === "";
+    const isPlainHolderObject =
+      typeof this === "object" && this !== null && !Array.isArray(this);
+    const isFilteredKey =
+      !isTopLevel &&
+      propertyList !== null &&
+      isPlainHolderObject &&
+      !propertyList.has(String(key));
+
+    if (isFilteredKey) return undefined;
+
+    if (markNoise && typeof val === "string" && noiseValue.test(val)) {
+      return val + "n";
+    }
+
+    if (typeof val === "bigint") {
+      return mapBigInt(val);
+    }
+
+    return val;
+  };
+};
+
+/**
  * Converts a JavaScript value to a JSON string.
  *
  * Supports serialization of BigInt values using two strategies:
@@ -69783,46 +69884,23 @@ const JSONStringify = (value, replacer, space) => {
     if (supportsRawJSON) {
       return originalStringify(
         value,
-        (key, val) => {
-          if (typeof val === "bigint") return JSON.rawJSON(val.toString());
-
-          const hasFunctionReplacer = typeof replacer === "function";
-
-          if (hasFunctionReplacer) ;
-
-          const isKeyInArrayReplacer =
-            Array.isArray(replacer) && replacer.includes(key);
-
-          if (isKeyInArrayReplacer) return val;
-
-          return val;
-        },
+        createStringifyReplacer(
+          replacer,
+          (val) => JSON.rawJSON(val.toString()),
+          false,
+        ),
         space,
       );
     }
 
-    if (!value) return originalStringify(value, replacer, space);
+    // `0n` is falsy but must go through the BigInt path
+    if (!value && typeof value !== "bigint") {
+      return originalStringify(value, replacer, space);
+    }
 
     const convertedToCustomJSON = originalStringify(
       value,
-      (key, val) => {
-        const isNoise = typeof val === "string" && noiseValue.test(val);
-
-        if (isNoise) return val.toString() + "n"; // Mark noise values with additional "n" to offset the deletion of one "n" during the processing
-
-        if (typeof val === "bigint") return val.toString() + "n";
-
-        const hasFunctionReplacer = typeof replacer === "function";
-
-        if (hasFunctionReplacer) ;
-
-        const isKeyInArrayReplacer =
-          Array.isArray(replacer) && replacer.includes(key);
-
-        if (isKeyInArrayReplacer) return val;
-
-        return val;
-      },
+      createStringifyReplacer(replacer, (val) => val.toString() + "n", true),
       space,
     );
 
@@ -69831,9 +69909,7 @@ const JSONStringify = (value, replacer, space) => {
       "$1$2$3",
     ); // Delete one "n" off the end of every BigInt value
 
-    const denoisedJSON = processedJSON.replace(noiseStringify, "$1$2$3"); // Remove one "n" off the end of every noisy string
-
-    return denoisedJSON;
+    return processedJSON.replace(noiseStringify, "$1$2$3"); // Remove one "n" off the end of every noisy string
   } catch (error) {
     if (error instanceof RangeError) {
       const convertedJSON = stringifyIteratively(value, replacer);
@@ -69895,16 +69971,15 @@ const isContextSourceSupported = () => {
  * @param {Reviver} [userReviver] User's custom reviver function.
  * @returns {any} The transformed value.
  */
-const convertMarkedBigIntsReviver = (key, value, context, userReviver) => {
-  const isCustomFormatBigInt =
-    typeof value === "string" && customFormat.test(value);
+const convertMarkedBigIntsReviver = function (
+  key,
+  value,
+  context,
+  userReviver,
+) {
+  value = decodeMarkedString(value);
 
-  if (isCustomFormatBigInt) return BigInt(value.slice(0, -1));
-
-  const isNoiseValue = typeof value === "string" && noiseValue.test(value);
-  if (isNoiseValue) return value.slice(0, -1);
-
-  return value;
+  return applyUserReviver(userReviver, this, key, value, context);
 };
 
 /**
@@ -69919,17 +69994,19 @@ const convertMarkedBigIntsReviver = (key, value, context, userReviver) => {
  * @returns {any} Parsed JavaScript value.
  */
 const JSONParseV2 = (text, reviver) => {
-  return JSON.parse(text, (key, value, context) => {
+  return JSON.parse(text, function (key, value, context) {
     const isNumber = typeof value === "number";
-    const isOutOfBounds =
-      value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER;
-    const isBigNumber = isNumber && isOutOfBounds;
-    const isInt = context && intRegex.test(context.source);
-    const isBigInt = isBigNumber && isInt;
+    const isBigNumber =
+      isNumber &&
+      (value > Number.MAX_SAFE_INTEGER || value < Number.MIN_SAFE_INTEGER);
+    const hasSource =
+      context !== undefined && typeof context.source === "string";
+    const isIntSource = hasSource && intRegex.test(context.source);
+    const isBigInt = isBigNumber && isIntSource;
 
-    if (isBigInt) return BigInt(context.source);
+    if (isBigInt) value = BigInt(context.source);
 
-    return value;
+    return applyUserReviver(reviver, this, key, value, context);
   });
 };
 
@@ -69970,19 +70047,9 @@ const applyReviverIteratively = (parsed, userReviver) => {
       }
     } else {
       const { parent, key } = node;
-      let value = parent[key];
+      let value = decodeMarkedString(parent[key]);
 
-      if (typeof value === "string") {
-        const isCustomFormatBigInt = customFormat.test(value);
-
-        if (isCustomFormatBigInt) {
-          value = BigInt(value.slice(0, -1));
-        } else {
-          const isNoise = noiseValue.test(value);
-
-          if (isNoise) value = value.slice(0, -1);
-        }
-      }
+      value = applyUserReviver(userReviver, parent, key, value);
 
       const isDeleted = value === undefined;
 
@@ -70050,7 +70117,8 @@ const serializeBigInts = (text) => {
  * @throws {SyntaxError} If text is not valid JSON.
  */
 const JSONParse = (text, reviver) => {
-  if (!text) return originalParse(text, reviver);
+  // Native JSON.parse coerces non-string input via toString, so delegate to it
+  if (typeof text !== "string" || !text) return originalParse(text, reviver);
 
   try {
     if (isContextSourceSupported()) return JSONParseV2(text, reviver); // Shortcut to a faster (2x) and simpler version
@@ -70058,15 +70126,21 @@ const JSONParse = (text, reviver) => {
     // Find and mark big numbers with "n"
     const serializedData = serializeBigInts(text);
 
-    return originalParse(serializedData, (key, value, context) =>
-      convertMarkedBigIntsReviver(key, value, context, reviver),
-    );
+    return originalParse(serializedData, function (key, value, context) {
+      return convertMarkedBigIntsReviver.call(
+        this,
+        key,
+        value,
+        context,
+        reviver,
+      );
+    });
   } catch (error) {
     if (error instanceof RangeError) {
       const serializedData = serializeBigInts(text);
       const parsed = originalParse(serializedData);
 
-      return applyReviverIteratively(parsed);
+      return applyReviverIteratively(parsed, reviver);
     }
 
     throw error;
@@ -70115,7 +70189,7 @@ class RequestError extends Error {
 // pkg/dist-src/index.js
 
 // pkg/dist-src/version.js
-var VERSION$4 = "10.0.16";
+var VERSION$4 = "10.0.19";
 
 // pkg/dist-src/defaults.js
 var defaults_default = {
@@ -70186,10 +70260,7 @@ async function fetchWrapper(requestOptions) {
   }
   const status = fetchResponse.status;
   const url = fetchResponse.url;
-  const responseHeaders = {};
-  for (const [key, value] of fetchResponse.headers) {
-    responseHeaders[key] = value;
-  }
+  const responseHeaders = Object.fromEntries(fetchResponse.headers);
   const octokitResponse = {
     url,
     status,
@@ -70259,7 +70330,7 @@ async function getResponseData(response) {
   }
 }
 function isJSONResponse(mimetype) {
-  return mimetype.type === "application/json" || mimetype.type === "application/scim+json";
+  return mimetype.type === "application/json" || mimetype.type === "application/graphql-response+json" || mimetype.type === "application/scim+json";
 }
 function toErrorMessage(data) {
   if (typeof data === "string") {
@@ -70271,9 +70342,9 @@ function toErrorMessage(data) {
   if (typeof data === "object" && data !== null && "message" in data) {
     const objectData = data;
     const suffix = "documentation_url" in objectData ? ` - ${objectData.documentation_url}` : "";
-    return Array.isArray(objectData.errors) ? `${objectData.message}: ${objectData.errors.map((v) => JSON.stringify(v)).join(", ")}${suffix}` : `${objectData.message}${suffix}`;
+    return Array.isArray(objectData.errors) ? `${objectData.message}: ${objectData.errors.map((v) => JSONStringify(v)).join(", ")}${suffix}` : `${objectData.message}${suffix}`;
   }
-  return `Unknown error: ${JSON.stringify(data)}`;
+  return `Unknown error: ${JSONStringify(data)}`;
 }
 
 // pkg/dist-src/with-defaults.js
@@ -73173,9 +73244,39 @@ const defaults = {
         fetch: getProxyFetch(baseUrl)
     }
 };
-Octokit.plugin(restEndpointMethods, paginateRest).defaults(defaults);
+const GitHub = Octokit.plugin(restEndpointMethods, paginateRest).defaults(defaults);
+/**
+ * Convience function to correctly format Octokit Options to pass into the constructor.
+ *
+ * @param     token    the repo PAT or GITHUB_TOKEN
+ * @param     options  other options to set
+ */
+function getOctokitOptions(token, options) {
+    const opts = Object.assign({}, {}); // Shallow clone - don't mutate the object provided by the caller
+    // Auth
+    const auth = getAuthString(token, opts);
+    if (auth) {
+        opts.auth = auth;
+    }
+    // Orchestration ID
+    const userAgent = getUserAgentWithOrchestrationId(opts.userAgent);
+    if (userAgent) {
+        opts.userAgent = userAgent;
+    }
+    return opts;
+}
 
 const context = new Context();
+/**
+ * Returns a hydrated octokit ready to use for GitHub Actions
+ *
+ * @param     token    the repo PAT or GITHUB_TOKEN
+ * @param     options  other options to set
+ */
+function getOctokit(token, options, ...additionalPlugins) {
+    const GitHubWithPlugins = GitHub.plugin(...additionalPlugins);
+    return new GitHubWithPlugins(getOctokitOptions(token));
+}
 
 /**
  * Utility functions for the toolkit
@@ -73200,6 +73301,38 @@ const normalizeOptional = (value) => value || undefined;
  *
  * @packageDocumentation
  */
+/**
+ * Represents the non-nullable action inputs for the GitHub Action.
+ */
+class ActionInputs {
+    /** Indicates if the action should run in dry-run mode. */
+    dryRun = false;
+    /** The GitHub token for authentication. */
+    token;
+    /** The list of sensitive input keys that should be sanitized. */
+    #_sensitiveKeys = [];
+    /**
+     * Constructs an instance of the ActionInputs class with the provided raw inputs.
+     *
+     * @param inputs The raw action inputs to be sanitized and stored.
+     */
+    constructor(inputs, sensitiveKeys) {
+        // Initialize the action inputs if needed
+        if (inputs) {
+            Object.assign(this, inputs);
+        }
+        // Initialize the sensitive keys if provided
+        if (sensitiveKeys) {
+            this.#_sensitiveKeys.push(...sensitiveKeys);
+        }
+    }
+    /**
+     * Returns the action inputs with sensitive keys removed.
+     */
+    get safeInputs() {
+        return getSafeInputs(this, ...this.#_sensitiveKeys);
+    }
+}
 /*
  * Utility functions for handling action inputs and sensitive information.
  */
@@ -73343,19 +73476,75 @@ class ActionRepository {
 }
 
 /**
+ * GitHub API related helper functions and types for the toolkit.
+ *
+ * Provides helper functions and types to interact with the GitHub API.
+ *
+ * @packageDocumentation
+ */
+/*
+ * Utility functions for GitHub API interactions.
+ */
+/**
+ * Checks if the provided Octokit client is authenticated for the given repository action.
+ *
+ * @param octokit The Octokit client to check authentication for.
+ * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
+ * @returns A promise that resolves to true if authenticated, false otherwise.
+ * @throws Error if authentication fails and `failOnError` is set to true.
+ */
+async function isOctokitAuthenticated(octokit, failOnError = false) {
+    try {
+        const { data, status } = await octokit.rest.rateLimit.get();
+        const result = status === 200 && data?.rate?.limit !== undefined;
+        if (result)
+            info('Octokit successfully authenticated with the GitHub API.');
+        return result;
+    }
+    catch (err) {
+        const msg = err.message;
+        const status = err.status;
+        const causeMsg = `${JSON.stringify({ status, msg }, null, 2)}`;
+        const statusMsg = `Octokit failed to authenticate with the GitHub API`;
+        err.message = causeMsg;
+        if (failOnError)
+            throw new Error(statusMsg, { cause: err });
+        debug(statusMsg);
+        return false;
+    }
+}
+/**
+ * Retrieves an authenticated Octokit client using the provided GitHub token or the token from the action inputs.
+ *
+ * If the environment is set to 'test', the function will skip live GitHub API authentication and return a mock Octokit client.
+ *
+ * @param token Optional GitHub token to use for authentication. If not provided, it will be read from the action inputs.
+ * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
+ * @returns A promise that resolves to an authenticated Octokit client instance, or undefined if authentication fails.
+ */
+async function getAuth(token, failOnError = false) {
+    if (!token?.trim()) {
+        const noTokenMsg = 'GitHub token is empty or missing.';
+        if (failOnError)
+            throw new Error(noTokenMsg);
+        if (token !== undefined)
+            warning(noTokenMsg);
+        return undefined;
+    }
+    const octokit = getOctokit(token);
+    const isAuthenticated = await isOctokitAuthenticated(octokit, failOnError);
+    if (!isAuthenticated)
+        return undefined;
+    return octokit;
+}
+
+/**
  * Utility functions for the GitHub Action.
  *
  * @packageDocumentation
  * @module
  * @category Utilities
  */
-/**
- * Utility function to parse milliseconds from input, used to convert string inputs to numeric values.
- *
- * @param input - The input value to be parsed as milliseconds.
- * @returns The parsed number of milliseconds.
- */
-const millisecondsFromInput = (input) => parseInt(String(input ?? ''), 10);
 /**
  * Sleeps for the specified number of milliseconds.
  *
@@ -73382,23 +73571,14 @@ const sleep = (ms, msg) => {
  * @packageDocumentation
  * @category Main Logic
  */
-// * STEP 1a: Retrieve raw inputs from the GitHub Action
+// * STEP 1: Retrieve raw inputs from the GitHub Action
 /**
  * Represents the sanitized action inputs.
  *
  * Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
  */
-class Inputs {
-    /**
-     * Retrieves the sanitized action inputs as an instance of the Inputs class.
-     *
-     * @returns An instance of the Inputs class containing the sanitized action inputs.
-     */
-    static getInputs() {
-        return new Inputs();
-    }
-    /** Indicates if the action should run in dry-run mode. */
-    dryRun;
+class Inputs extends ActionInputs {
+    // * STEP 1a: Define individual action inputs as class properties
     /** The number of milliseconds to wait as a string input. */
     milliseconds;
     /**
@@ -73406,14 +73586,17 @@ class Inputs {
      *
      * @param inputs The raw action inputs to be sanitized and stored.
      */
-    constructor(inputs) {
-        // token: inputs?.token as string ?? (core.getInput('github-token') ?? '').trim(),
-        this.dryRun = inputs?.dryRun ?? getBooleanInput('dry-run');
-        this.milliseconds = inputs?.milliseconds ?? (getInput('milliseconds') ?? '').trim();
-    }
-    // * STEP 1b: Sanitize action inputs to remove sensitive information
-    getSafeInputs() {
-        return getSafeInputs(this, 'token');
+    constructor(inputs, sensitiveKeys = ['token']) {
+        // Initialize the base ActionInputs class with sanitized token and dryRun values
+        super({
+            // * STEP 1b: Uncomment the following if using a 'token' input
+            /* token: inputs?.token || core.getInput('github-token', { required: true }), */
+            dryRun: inputs?.dryRun || getBooleanInput('dry-run'),
+        }, 
+        // * STEP 1c: List of sensitive action inputs to be sanitized
+        sensitiveKeys);
+        // * STEP 1d: Initialize additional action inputs
+        this.milliseconds = inputs?.milliseconds || getInput('milliseconds');
     }
 }
 // * STEP 2: Implement the main action logic using the defined configuration and inputs
@@ -73423,20 +73606,11 @@ class Inputs {
  * @param action The instance of the Action class containing the configuration and inputs.
  * @returns Resolves with a string indicating the result of the action.
  */
-const main = async (action) => {
-    /*
-    // Octokit instance for GitHub API requests
-    const octokit = await getAuth(action.inputs?.token as string)
-
-    if (!octokit) {
-        const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.'
-        core.setFailed(authFailedMsg)
-        return
-    }
-    */
-    // Change RepoAction dynamic key from `unknown` -> `any`
-    // to not require casting for basic operations
-    const ms = millisecondsFromInput(action.inputs?.milliseconds);
+const main = async (action, 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+octokit) => {
+    // Main logic for the action begins here ...
+    const ms = parseInt(action.inputs?.milliseconds);
     // Consider gathering action information into a single object
     // for reporting purposes
     const actionInfo = {
@@ -73466,7 +73640,7 @@ async function delay(milliseconds) {
 /**
  * Main action class for the GitHub Action.
  *
- * Implements the RepoAction interface and provides methods to run the action.
+ * Provides the main configuration and execution logic for the GitHub Action.
  */
 class Action {
     /** The GitHub context object. */
@@ -73474,7 +73648,7 @@ class Action {
     /** The action inputs provided to the GitHub Action. */
     inputs;
     /** Indicates if the action should run in dry-run mode. */
-    dryRun;
+    dryRun = false;
     /**
      * Executes the main logic of the GitHub Action.
      *
@@ -73483,6 +73657,14 @@ class Action {
      * @returns A promise that resolves when the action has completed its run.
      */
     async run() {
+        // Shows a warning if no token is provided but there should be (indicated by Inputs having a token key)
+        // const octokit = this.inputs?.token === '' ? await getAuth(this.inputs?.token as string) : undefined
+        const octokit = await getAuth(this.inputs?.token);
+        if (this.inputs?.token === '' && !octokit) {
+            const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.';
+            setFailed(authFailedMsg);
+            return;
+        }
         return main(this);
     }
     /**
@@ -73495,16 +73677,8 @@ class Action {
     constructor(context, inputs, dryRun) {
         this.context = context;
         this.inputs = inputs;
-        this.dryRun = dryRun ?? this.inputs?.dryRun ?? false;
+        this.dryRun = dryRun ?? this.inputs?.dryRun;
         debug(`Initializing Action with dryRun: ${this.dryRun}`);
-    }
-    /**
-     * Returns the action inputs with sensitive keys removed.
-     *
-     * This is useful for safely logging or processing action inputs without exposing sensitive information such as tokens.
-     */
-    get safeInputs() {
-        return this.inputs.getSafeInputs();
     }
     /**
      * Returns the actor (user) who triggered the GitHub Action.
@@ -73530,6 +73704,14 @@ class Action {
  * @category Main Logic
  */
 /**
+ * Retrieves the sanitized action inputs as an instance of the Inputs class.
+ *
+ * @returns An instance of the Inputs class containing the sanitized action inputs.
+ */
+function getInputs() {
+    return new Inputs();
+}
+/**
  * Runs the main logic for the GitHub Action.
  *
  * Gathers inputs and invokes the run function.
@@ -73539,20 +73721,21 @@ class Action {
 const run = async () => {
     try {
         debug('Starting your GitHub action...');
-        const inputs = Inputs.getInputs();
+        const inputs = getInputs();
         const action = new Action(context, inputs);
         await action.run();
         debug('Your GitHub action completed successfully!');
-        process.exit(0);
+        // process.exit(0)
     }
     catch (error) {
         if (error instanceof Error) {
-            setFailed(error.message);
+            const message = error.cause ? `${error.message}: ${error.cause}` : `${error.message}`;
+            setFailed(message);
         }
         else {
             setFailed(String(error));
         }
-        process.exit(1);
+        // process.exit(1)
     }
 };
 

@@ -4,12 +4,13 @@
 import { jest } from '@jest/globals'
 
 // Import mocked GitHub module from fixtures
+import * as core from './__fixtures__/core.js'
 import * as github from './__fixtures__/github.js'
 
 // Import mocked Octokit utilities from the octokit.js module
-import { mockRateLimitGet } from './__utils__/octokit.js'
+import { mockRateLimitGet, mockPaginate } from './__utils__/octokit.js'
 // Import utility function to create a mocked Octokit client
-import { toOctokit } from './__utils__/mocks.js'
+import { mockOctokit } from './__utils__/mocks.js'
 
 /**
  * Import the source to be tested
@@ -30,19 +31,22 @@ import {
 describe('Octokit/API', () => {
 	const mockToken: string = 'mock-token'
 
-	beforeEach(() => {
+	afterEach(() => {
+		// Clear any previous mocks to ensure a clean state for each test
 		jest.clearAllMocks()
+		// Restore any mocks or spies that were set up during the tests
+		jest.restoreAllMocks()
 	})
 
 	describe('isOctokitAuthenticated', () => {
 		test('returns true if Octokit is authenticated', async () => {
-			const octokit = toOctokit()
+			const octokit = mockOctokit()
 			const isAuthenticated = await isOctokitAuthenticated(octokit)
 			expect(isAuthenticated).toBe(true)
 		})
 
 		test('returns false if Octokit is not authenticated', async () => {
-			const octokit = toOctokit()
+			const octokit = mockOctokit()
 			mockRateLimitGet.mockRejectedValueOnce({
 				status: 403,
 				message: 'API rate limit exceeded',
@@ -52,12 +56,17 @@ describe('Octokit/API', () => {
 		})
 
 		test('throws error if failure occurs and failOnError is true', async () => {
-			const octokit = toOctokit()
+			const octokit = mockOctokit()
 			mockRateLimitGet.mockRejectedValueOnce({
 				status: 500,
 				message: 'Internal Server Error',
 			})
-			await expect(isOctokitAuthenticated(octokit, true)).rejects.toThrow('Internal Server Error')
+			await expect(isOctokitAuthenticated(octokit, true)).rejects.toMatchObject({
+				message: 'Octokit failed to authenticate with the GitHub API',
+				cause: {
+					message: expect.stringContaining('Internal Server Error'),
+				},
+			})
 		})
 	})
 
@@ -75,13 +84,20 @@ describe('Octokit/API', () => {
 			expect(authOctokit).toBeDefined()
 		})
 
-		test('should fail if GitHub token is missing', async () => {
+		test('should fail if token is missing', async () => {
 			const result = await getAuth('', false)
 			expect(result).toBeUndefined()
 		})
 
-		test('throws error if GitHub token is missing and failOnError is true', async () => {
+		test('throws error if token is missing and failOnError is true', async () => {
 			await expect(getAuth('', true)).rejects.toThrow('GitHub token is empty or missing.')
+		})
+
+		test('does not warn if token is undefined', async () => {
+			const coreWarningSpy = jest.spyOn(core, 'warning').mockImplementation(() => {})
+			const result = await getAuth(undefined, false)
+			expect(coreWarningSpy).not.toHaveBeenCalled()
+			expect(result).toBeUndefined()
 		})
 
 		test('returns undefined if authentication fails', async () => {
@@ -124,9 +140,7 @@ describe('Utilities', () => {
 
 	describe('searchIssuesAndPullRequests', () => {
 		test('should return search results for a given query', async () => {
-			const mockIssuesAndPullRequests = jest.fn()
-
-			const mockPaginate = jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([
+			mockPaginate.mockResolvedValue([
 				{
 					node_id: '12345',
 					number: 1,
@@ -139,15 +153,11 @@ describe('Utilities', () => {
 			])
 
 			const octokit = {
+				...mockOctokit(),
 				paginate: mockPaginate,
-				rest: {
-					search: {
-						issuesAndPullRequests: mockIssuesAndPullRequests,
-					},
-				},
-			}
+			} as unknown as OctokitClient
 
-			const results = await searchIssuesAndPullRequests('repo:owner/repo is:issue', octokit as unknown as OctokitClient)
+			const results = await searchIssuesAndPullRequests('repo:owner/repo is:issue', octokit)
 
 			expect(results).toHaveLength(1)
 			expect(results[0].node_id).toBe('12345')

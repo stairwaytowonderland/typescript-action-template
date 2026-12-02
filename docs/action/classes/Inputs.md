@@ -12,9 +12,9 @@ Represents the sanitized action inputs.
 
 Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
 
-## Implements
+## Extends
 
-- [`ActionInputs`](../../toolkit/type-aliases/ActionInputs.md)
+- [`ActionInputs`](../../toolkit/classes/ActionInputs.md)
 
 ## Indexable
 
@@ -29,10 +29,10 @@ The action input key-value pairs.
 ### Constructor
 
 ```ts
-new Inputs(inputs?): Inputs;
+new Inputs(inputs?, sensitiveKeys?): Inputs;
 ```
 
-Defined in: [src/action.ts:44](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L44)
+Defined in: [src/action.ts:32](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L32)
 
 Constructs an instance of the Inputs class with sanitized action inputs.
 
@@ -40,30 +40,18 @@ Constructs an instance of the Inputs class with sanitized action inputs.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `inputs?` | \{ \[`key`: `string`\]: `unknown`; `dryRun`: `boolean`; \} | The raw action inputs to be sanitized and stored. |
-| `inputs.dryRun` | `boolean` | Indicates if the action should run in dry-run mode. |
+| `inputs?` | `Partial`\<`Inputs`\> | The raw action inputs to be sanitized and stored. |
+| `sensitiveKeys?` | `string`[] | - |
 
 #### Returns
 
 `Inputs`
 
+#### Overrides
+
+[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`constructor`](../../toolkit/classes/ActionInputs.md#constructor)
+
 ## Properties
-
-### dryRun
-
-```ts
-dryRun: boolean;
-```
-
-Defined in: [src/action.ts:35](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L35)
-
-Indicates if the action should run in dry-run mode.
-
-#### Implementation of
-
-`ActionInputs.dryRun`
-
-***
 
 ### milliseconds
 
@@ -71,38 +59,60 @@ Indicates if the action should run in dry-run mode.
 milliseconds: string;
 ```
 
-Defined in: [src/action.ts:37](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L37)
+Defined in: [src/action.ts:25](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L25)
 
 The number of milliseconds to wait as a string input.
 
-## Methods
+***
 
-### getInputs()
+### dryRun
 
 ```ts
-static getInputs(): Inputs;
+dryRun: boolean = false;
 ```
 
-Defined in: [src/action.ts:28](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L28)
+Defined in: [src/toolkit/action.ts:57](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L57)
 
-Retrieves the sanitized action inputs as an instance of the Inputs class.
+Indicates if the action should run in dry-run mode.
 
-#### Returns
+#### Inherited from
 
-`Inputs`
-
-An instance of the Inputs class containing the sanitized action inputs.
+[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`dryRun`](../../toolkit/classes/ActionInputs.md#dryrun)
 
 ***
 
-### getSafeInputs()
+### token?
 
 ```ts
-getSafeInputs(): ReturnType<typeof getSafeInputs>;
+token?: string;
 ```
 
-Defined in: [src/action.ts:51](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L51)
+Defined in: [src/toolkit/action.ts:59](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L59)
 
-#### Returns
+The GitHub token for authentication.
 
-`ReturnType`\<*typeof* [`getSafeInputs`](../../toolkit/functions/getSafeInputs.md)\>
+#### Inherited from
+
+[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`token`](../../toolkit/classes/ActionInputs.md#token)
+
+## Accessors
+
+### safeInputs
+
+#### Get Signature
+
+```ts
+get safeInputs(): Omit<ActionInputs, string>;
+```
+
+Defined in: [src/toolkit/action.ts:84](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L84)
+
+Returns the action inputs with sensitive keys removed.
+
+##### Returns
+
+`Omit`\<[`ActionInputs`](../../toolkit/classes/ActionInputs.md), `string`\>
+
+#### Inherited from
+
+[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`safeInputs`](../../toolkit/classes/ActionInputs.md#safeinputs)

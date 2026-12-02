@@ -6,7 +6,7 @@
 
 # Interface: ActionConfig
 
-Defined in: [src/toolkit/action.ts:49](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L49)
+Defined in: [src/toolkit/action.ts:36](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L36)
 
 Represents the base configuration for a GitHub Actions run.
 
@@ -18,7 +18,7 @@ Represents the base configuration for a GitHub Actions run.
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:51](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L51)
+Defined in: [src/toolkit/action.ts:38](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L38)
 
 Indicates if the action should run in dry-run mode.
 
@@ -30,7 +30,7 @@ Indicates if the action should run in dry-run mode.
 context: Context;
 ```
 
-Defined in: [src/toolkit/action.ts:54](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L54)
+Defined in: [src/toolkit/action.ts:41](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L41)
 
 The GitHub context object.
 
@@ -42,7 +42,7 @@ The GitHub context object.
 actor: string;
 ```
 
-Defined in: [src/toolkit/action.ts:57](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L57)
+Defined in: [src/toolkit/action.ts:44](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L44)
 
 The actor (user) who triggered the GitHub Action.
 
@@ -54,6 +54,6 @@ The actor (user) who triggered the GitHub Action.
 repo: SimpleRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:60](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L60)
+Defined in: [src/toolkit/action.ts:47](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L47)
 
 The repository associated with the GitHub Action.

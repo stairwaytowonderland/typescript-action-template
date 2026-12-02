@@ -8,31 +8,19 @@
  */
 
 import * as core from '@actions/core'
-import type { ActionRun, ActionConfig, ActionInputs, GitHubContext, SimpleRepository } from '#toolkit'
-import { ActionRepository, getSafeInputs } from '#toolkit'
-// import { getAuth } from '#toolkit'
-import { millisecondsFromInput, sleep } from './utils.js'
+import type { ActionRun, ActionConfig, GitHubContext, SimpleRepository } from '#toolkit'
+import { ActionRepository, ActionInputs } from '#toolkit'
+import { getAuth, type OctokitClient } from '#toolkit'
+import { sleep } from './utils.js'
 
-// * STEP 1a: Retrieve raw inputs from the GitHub Action
+// * STEP 1: Retrieve raw inputs from the GitHub Action
 /**
  * Represents the sanitized action inputs.
  *
  * Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
  */
-export class Inputs implements ActionInputs {
-	/**
-	 * Retrieves the sanitized action inputs as an instance of the Inputs class.
-	 *
-	 * @returns An instance of the Inputs class containing the sanitized action inputs.
-	 */
-	static getInputs(): Inputs {
-		return new Inputs()
-	}
-
-	/** The action input key-value pairs. */
-	[key: string]: unknown
-	/** Indicates if the action should run in dry-run mode. */
-	dryRun: boolean
+export class Inputs extends ActionInputs {
+	// * STEP 1a: Define individual action inputs as class properties
 	/** The number of milliseconds to wait as a string input. */
 	milliseconds: string
 
@@ -41,15 +29,20 @@ export class Inputs implements ActionInputs {
 	 *
 	 * @param inputs The raw action inputs to be sanitized and stored.
 	 */
-	constructor(inputs?: ActionInputs) {
-		// token: inputs?.token as string ?? (core.getInput('github-token') ?? '').trim(),
-		this.dryRun = inputs?.dryRun ?? core.getBooleanInput('dry-run')
-		this.milliseconds = (inputs?.milliseconds as string) ?? (core.getInput('milliseconds') ?? '').trim()
-	}
+	constructor(inputs?: Partial<Inputs>, sensitiveKeys: string[] = ['token']) {
+		// Initialize the base ActionInputs class with sanitized token and dryRun values
+		super(
+			{
+				// * STEP 1b: Uncomment the following if using a 'token' input
+				/* token: inputs?.token || core.getInput('github-token', { required: true }), */
+				dryRun: inputs?.dryRun || core.getBooleanInput('dry-run'),
+			},
+			// * STEP 1c: List of sensitive action inputs to be sanitized
+			sensitiveKeys
+		)
 
-	// * STEP 1b: Sanitize action inputs to remove sensitive information
-	getSafeInputs(): ReturnType<typeof getSafeInputs> {
-		return getSafeInputs(this, 'token')
+		// * STEP 1d: Initialize additional action inputs
+		this.milliseconds = inputs?.milliseconds || core.getInput('milliseconds')
 	}
 }
 
@@ -60,21 +53,13 @@ export class Inputs implements ActionInputs {
  * @param action The instance of the Action class containing the configuration and inputs.
  * @returns Resolves with a string indicating the result of the action.
  */
-export const main = async (action: Action): Promise<string | void> => {
-	/*
-	// Octokit instance for GitHub API requests
-	const octokit = await getAuth(action.inputs?.token as string)
-
-	if (!octokit) {
-		const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.'
-		core.setFailed(authFailedMsg)
-		return
-	}
-	*/
-
-	// Change RepoAction dynamic key from `unknown` -> `any`
-	// to not require casting for basic operations
-	const ms: number = millisecondsFromInput(action.inputs?.milliseconds)
+export const main = async (
+	action: Action,
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	octokit?: OctokitClient
+): Promise<string | void> => {
+	// Main logic for the action begins here ...
+	const ms: number = parseInt(action.inputs?.milliseconds)
 
 	// Consider gathering action information into a single object
 	// for reporting purposes
@@ -112,7 +97,7 @@ export async function delay(milliseconds: number): Promise<string> {
  *
  * Customize this interface to include any additional configuration options required for your action.
  */
-interface ActionInfo extends ReturnType<Inputs['getSafeInputs']> {
+interface ActionInfo extends NonNullable<Inputs['safeInputs']> {
 	/** The number of milliseconds to wait during the action execution. */
 	milliseconds: number
 }
@@ -124,7 +109,7 @@ interface ActionInfo extends ReturnType<Inputs['getSafeInputs']> {
 /**
  * Main action class for the GitHub Action.
  *
- * Implements the RepoAction interface and provides methods to run the action.
+ * Provides the main configuration and execution logic for the GitHub Action.
  */
 export class Action implements ActionConfig, ActionRun {
 	/** The GitHub context object. */
@@ -132,7 +117,7 @@ export class Action implements ActionConfig, ActionRun {
 	/** The action inputs provided to the GitHub Action. */
 	inputs: Inputs
 	/** Indicates if the action should run in dry-run mode. */
-	dryRun: boolean
+	dryRun: boolean = false
 
 	/**
 	 * Executes the main logic of the GitHub Action.
@@ -142,7 +127,16 @@ export class Action implements ActionConfig, ActionRun {
 	 * @returns A promise that resolves when the action has completed its run.
 	 */
 	async run(): Promise<unknown> {
-		return main(this)
+		// Shows a warning if no token is provided but there should be (indicated by Inputs having a token key)
+		// const octokit = this.inputs?.token === '' ? await getAuth(this.inputs?.token as string) : undefined
+		const octokit = await getAuth(this.inputs?.token)
+
+		if (this.inputs?.token === '' && !octokit) {
+			const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.'
+			core.setFailed(authFailedMsg)
+			return
+		}
+		return main(this, octokit as OctokitClient)
 	}
 
 	/**
@@ -155,17 +149,8 @@ export class Action implements ActionConfig, ActionRun {
 	constructor(context: GitHubContext, inputs: Inputs, dryRun?: boolean) {
 		this.context = context
 		this.inputs = inputs
-		this.dryRun = dryRun ?? this.inputs?.dryRun ?? false
+		this.dryRun = dryRun ?? this.inputs?.dryRun
 		core.debug(`Initializing Action with dryRun: ${this.dryRun}`)
-	}
-
-	/**
-	 * Returns the action inputs with sensitive keys removed.
-	 *
-	 * This is useful for safely logging or processing action inputs without exposing sensitive information such as tokens.
-	 */
-	get safeInputs(): ReturnType<Inputs['getSafeInputs']> {
-		return this.inputs.getSafeInputs()
 	}
 
 	/**

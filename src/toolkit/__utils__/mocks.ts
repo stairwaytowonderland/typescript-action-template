@@ -2,7 +2,7 @@ import { jest } from '@jest/globals'
 
 import * as github from '../__fixtures__/github.js'
 import * as core from '../__fixtures__/core.js'
-import type { OctokitClient } from '../api.js'
+import { getAuth, type OctokitClient } from '../api.js'
 
 /**
  * Jest mock function for testing purposes.
@@ -26,6 +26,8 @@ import type { OctokitClient } from '../api.js'
  *     }
  *   }
  * })
+ *
+ * @returns A Jest mock function that resolves to a promise.
  */
 export const createAsyncMock = () => jest.fn<() => Promise<void>>()
 
@@ -34,7 +36,7 @@ export const createAsyncMock = () => jest.fn<() => Promise<void>>()
  *
  * @returns A mocked Octokit client instance.
  */
-export function toOctokit(): OctokitClient {
+export function mockOctokit(): OctokitClient {
 	return (github.getOctokit as jest.Mock)() as OctokitClient
 }
 
@@ -63,10 +65,17 @@ export function mockGetBooleanInput(mocks: Record<string, boolean>): void {
  *
  * @returns A record of output keys and their corresponding captured values.
  */
-export function mockSetOutput(): Record<string, string> {
+export function mockGetOutput(): Record<string, string> {
 	const output: Record<string, string> = {}
 	;(core.setOutput as jest.Mock).mockImplementation(
 		(key: unknown, value: unknown) => (output[key as string] = value as string)
 	)
 	return output
 }
+
+/**
+ * Mock for the getAuth function, used to simulate authentication behavior during tests.
+ *
+ * @returns A Jest mock function that simulates the getAuth behavior.
+ */
+export const mockGetAuth = jest.fn<typeof getAuth>(getAuth)

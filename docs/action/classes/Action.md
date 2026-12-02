@@ -6,11 +6,11 @@
 
 # Class: Action
 
-Defined in: [src/action.ts:129](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L129)
+Defined in: [src/action.ts:114](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L114)
 
 Main action class for the GitHub Action.
 
-Implements the RepoAction interface and provides methods to run the action.
+Provides the main configuration and execution logic for the GitHub Action.
 
 ## Implements
 
@@ -29,7 +29,7 @@ new Action(
 ): Action;
 ```
 
-Defined in: [src/action.ts:155](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L155)
+Defined in: [src/action.ts:149](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L149)
 
 Creates a new instance of the Action class.
 
@@ -53,7 +53,7 @@ Creates a new instance of the Action class.
 context: Context;
 ```
 
-Defined in: [src/action.ts:131](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L131)
+Defined in: [src/action.ts:116](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L116)
 
 The GitHub context object.
 
@@ -69,23 +69,19 @@ The GitHub context object.
 inputs: Inputs;
 ```
 
-Defined in: [src/action.ts:133](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L133)
+Defined in: [src/action.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L118)
 
 The action inputs provided to the GitHub Action.
-
-#### Implementation of
-
-[`ActionRun`](../../toolkit/interfaces/ActionRun.md).[`inputs`](../../toolkit/interfaces/ActionRun.md#inputs)
 
 ***
 
 ### dryRun
 
 ```ts
-dryRun: boolean;
+dryRun: boolean = false;
 ```
 
-Defined in: [src/action.ts:135](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L135)
+Defined in: [src/action.ts:120](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L120)
 
 Indicates if the action should run in dry-run mode.
 
@@ -95,32 +91,6 @@ Indicates if the action should run in dry-run mode.
 
 ## Accessors
 
-### safeInputs
-
-#### Get Signature
-
-```ts
-get safeInputs(): ReturnType<Inputs["getSafeInputs"]>;
-```
-
-Defined in: [src/action.ts:167](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L167)
-
-Returns the action inputs with sensitive keys removed.
-
-This is useful for safely logging or processing action inputs without exposing sensitive information such as tokens.
-
-##### Returns
-
-`ReturnType`\<[`Inputs`](Inputs.md)\[`"getSafeInputs"`\]\>
-
-The action inputs with sensitive keys removed.
-
-#### Implementation of
-
-[`ActionRun`](../../toolkit/interfaces/ActionRun.md).[`safeInputs`](../../toolkit/interfaces/ActionRun.md#safeinputs)
-
-***
-
 ### actor
 
 #### Get Signature
@@ -129,7 +99,7 @@ The action inputs with sensitive keys removed.
 get actor(): string;
 ```
 
-Defined in: [src/action.ts:174](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L174)
+Defined in: [src/action.ts:159](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L159)
 
 Returns the actor (user) who triggered the GitHub Action.
 
@@ -153,7 +123,7 @@ The actor (user) who triggered the GitHub Action.
 get repo(): SimpleRepository;
 ```
 
-Defined in: [src/action.ts:181](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L181)
+Defined in: [src/action.ts:166](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L166)
 
 Returns the repository associated with the GitHub Action.
 
@@ -175,7 +145,7 @@ The repository associated with the GitHub Action.
 run(): Promise<unknown>;
 ```
 
-Defined in: [src/action.ts:144](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L144)
+Defined in: [src/action.ts:129](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L129)
 
 Executes the main logic of the GitHub Action.
 

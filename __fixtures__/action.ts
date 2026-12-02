@@ -20,9 +20,6 @@ export const actionRunMockDefault = () => ({
 			return actionMock()
 		}
 	},
-	Inputs: class {
-		constructor() {}
-	},
 })
 
 /**
@@ -40,9 +37,6 @@ export const actionRunMockNamed = () => ({
 	},
 	Inputs: class Inputs {
 		constructor() {}
-		static getInputs() {
-			return new Inputs()
-		}
 	},
 })
 

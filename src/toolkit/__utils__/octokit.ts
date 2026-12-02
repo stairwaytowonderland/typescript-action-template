@@ -25,6 +25,16 @@ export const mockRateLimitGet = jest.fn<() => Promise<unknown>>().mockResolvedVa
 })
 
 /**
+ * Mocked search issues and pull requests helper function for testing purposes.
+ */
+export const mockIssuesAndPullRequests = jest.fn<() => Promise<unknown>>().mockResolvedValue([])
+
+/**
+ * Mocked paginate helper function for testing purposes.
+ */
+export const mockPaginate = jest.fn<() => Promise<unknown>>().mockResolvedValue([])
+
+/**
  * Mocked Octokit instance for testing purposes.
  */
 export const mockOctokitInstance = {
@@ -35,7 +45,10 @@ export const mockOctokitInstance = {
 		repos: {
 			get: mockGetRepo,
 		},
+		search: {
+			issuesAndPullRequests: mockIssuesAndPullRequests,
+		},
 	},
 	// If pagination helpers are needed ...
-	paginate: jest.fn<() => Promise<unknown>>().mockResolvedValue([]),
+	paginate: mockPaginate,
 }

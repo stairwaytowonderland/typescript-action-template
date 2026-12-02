@@ -12,6 +12,7 @@ Exports all the modules from the toolkit.
 
 | Class | Description |
 | ------ | ------ |
+| [ActionInputs](classes/ActionInputs.md) | Represents the non-nullable action inputs for the GitHub Action. |
 | [ActionRepository](classes/ActionRepository.md) | Provides methods to parse and normalize repository information from various sources. |
 
 ## Interfaces
@@ -28,7 +29,6 @@ Exports all the modules from the toolkit.
 | Type Alias | Description |
 | ------ | ------ |
 | [GitHubContext](type-aliases/GitHubContext.md) | Represents the GitHub context object provided by the `@actions/github` library. |
-| [ActionInputs](type-aliases/ActionInputs.md) | Represents the non-nullable action inputs for the GitHub Action. |
 | [OctokitClient](type-aliases/OctokitClient.md) | Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library. |
 
 ## Functions

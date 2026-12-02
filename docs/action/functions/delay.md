@@ -10,7 +10,7 @@
 function delay(milliseconds): Promise<string>;
 ```
 
-Defined in: [src/action.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L105)
+Defined in: [src/action.ts:90](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L90)
 
 Waits for a number of milliseconds.
 

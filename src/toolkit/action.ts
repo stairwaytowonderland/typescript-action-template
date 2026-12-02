@@ -22,19 +22,6 @@ export type GitHubContext = typeof Context
  * Represents the configuration for a GitHub Action that includes a `run` method.
  */
 export interface ActionRun {
-	/** The action inputs provided to the GitHub Action. */
-	inputs?: {
-		/** The action input key-value pairs. */
-		[key: string]: unknown
-		/** Indicates if the action should run in dry-run mode. */
-		dryRun: boolean
-	}
-
-	/**
-	 * The action inputs with sensitive keys removed.
-	 */
-	safeInputs: ReturnType<typeof getSafeInputs>
-
 	/**
 	 * Executes the main logic of the GitHub Action.
 	 *
@@ -63,7 +50,41 @@ export interface ActionConfig {
 /**
  * Represents the non-nullable action inputs for the GitHub Action.
  */
-export type ActionInputs = NonNullable<ActionRun['inputs']>
+export abstract class ActionInputs {
+	/** The action input key-value pairs. */
+	[key: string]: unknown
+	/** Indicates if the action should run in dry-run mode. */
+	dryRun: boolean = false
+	/** The GitHub token for authentication. */
+	token?: string
+
+	/** The list of sensitive input keys that should be sanitized. */
+	readonly #_sensitiveKeys: string[] = []
+
+	/**
+	 * Constructs an instance of the ActionInputs class with the provided raw inputs.
+	 *
+	 * @param inputs The raw action inputs to be sanitized and stored.
+	 */
+	constructor(inputs?: Record<string, unknown>, sensitiveKeys?: string[]) {
+		// Initialize the action inputs if needed
+		if (inputs) {
+			Object.assign(this, inputs)
+		}
+
+		// Initialize the sensitive keys if provided
+		if (sensitiveKeys) {
+			this.#_sensitiveKeys.push(...sensitiveKeys)
+		}
+	}
+
+	/**
+	 * Returns the action inputs with sensitive keys removed.
+	 */
+	get safeInputs() {
+		return getSafeInputs(this, ...this.#_sensitiveKeys)
+	}
+}
 
 /*
  * Utility functions for handling action inputs and sensitive information.

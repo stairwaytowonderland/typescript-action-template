@@ -89,6 +89,7 @@ export default [
 			'jest/no-identical-title': 'error',
 			'jest/prefer-to-have-length': 'error',
 			'jest/valid-expect': 'error',
+			// 'jest/no-conditional-expect': 'warn',
 
 			// FORCE 'test()' EVERYWHERE (Will error if you use 'it()')
 			'jest/consistent-test-it': ['error', { fn: 'test', withinDescribe: 'test' }],
