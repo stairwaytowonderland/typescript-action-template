@@ -10,7 +10,7 @@
 function main(action, octokit?): Promise<string>;
 ```
 
-Defined in: [src/action.ts:52](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L52)
+Defined in: [src/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L53)
 
 Waits for the specified number of milliseconds as defined in the action's inputs.
 
@@ -19,7 +19,7 @@ Waits for the specified number of milliseconds as defined in the action's inputs
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `action` | [`Action`](../classes/Action.md) | The instance of the Action class containing the configuration and inputs. |
-| `octokit?` | `Octokit` & `Api` & \{ `paginate`: `PaginateInterface`; \} | - |
+| `octokit?` | `Octokit` & `Api` & \{ `paginate`: `PaginateInterface`; \} | Optional Octokit client for interacting with the GitHub API. |
 
 ## Returns
 

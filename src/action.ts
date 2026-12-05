@@ -47,6 +47,7 @@ export class Inputs extends ActionInputs {
  * Waits for the specified number of milliseconds as defined in the action's inputs.
  *
  * @param action The instance of the Action class containing the configuration and inputs.
+ * @param octokit Optional Octokit client for interacting with the GitHub API.
  * @returns Resolves with a string indicating the result of the action.
  */
 export const main = async (
