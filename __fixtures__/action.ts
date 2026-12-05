@@ -8,37 +8,9 @@ import { createAsyncMock } from '#toolkit/__utils__/mocks.js'
 export const actionMock = createAsyncMock()
 
 /**
- * Mock for the configuration module, used to replace the actual Action class with a controlled mock during tests.
- *
- * Simulates a default export of the Action class.
- *
- * @returns An object containing the mocked Action class.
+ * Mock for the delay function, used to simulate delays during tests.
  */
-export const actionRunMockDefault = () => ({
-	default: class Action {
-		async run(): Promise<void> {
-			return actionMock()
-		}
-	},
-})
-
-/**
- * Mock for the configuration module, used to replace the actual Action class with a controlled mock during tests.
- *
- * Simulates a named export of the Action class.
- *
- * @returns An object containing the mocked Action class.
- */
-export const actionRunMockNamed = () => ({
-	Action: class {
-		async run(): Promise<void> {
-			return actionMock()
-		}
-	},
-	Inputs: class Inputs {
-		constructor() {}
-	},
-})
+export const delay = jest.fn<typeof import('../src/action.js').delay>()
 
 /**
  * Default export for the action run mock
@@ -48,13 +20,58 @@ export const actionRunMockNamed = () => ({
 export const actionRunMock = actionRunMockNamed
 
 /**
- * Mock for the wait function, used to simulate delays during tests.
- *
- * Currently commented out, as the mocked implementation is not needed for the tests.
+ * Combined export for the action module mock, including the mocked Action class and utility functions.
  */
-// export const main = jest.fn<typeof import('../src/action.js').main>()
+export const action = {
+	...actionRunMock(),
+	main: jest.fn<typeof import('../src/action.js').main>(),
+	delay,
+}
 
 /**
- * Mock for the delay function, used to simulate delays during tests.
+ * Mock for the configuration module, used to replace the actual Action class with a controlled mock during tests.
+ *
+ * Simulates a default export of the Action class.
+ *
+ * @returns An object containing the mocked Action class.
  */
-export const delay = jest.fn<typeof import('../src/action.js').delay>()
+export function actionRunMockDefault() {
+	return {
+		default: class Action {
+			async run(): Promise<string> {
+				return actionMock() as Promise<string>
+			}
+		},
+		Inputs: class {
+			constructor() {}
+			safeInputs() {}
+			toString() {
+				return JSON.stringify({})
+			}
+		},
+	}
+}
+
+/**
+ * Mock for the configuration module, used to replace the actual Action class with a controlled mock during tests.
+ *
+ * Simulates a named export of the Action class.
+ *
+ * @returns An object containing the mocked Action class.
+ */
+export function actionRunMockNamed() {
+	return {
+		Action: class {
+			async run(): Promise<string> {
+				return actionMock() as Promise<string>
+			}
+		},
+		Inputs: class {
+			constructor() {}
+			safeInputs() {}
+			toString() {
+				return JSON.stringify({})
+			}
+		},
+	}
+}

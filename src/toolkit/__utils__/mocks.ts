@@ -29,7 +29,7 @@ import { getAuth, type OctokitClient } from '../api.js'
  *
  * @returns A Jest mock function that resolves to a promise.
  */
-export const createAsyncMock = () => jest.fn<() => Promise<void>>()
+export const createAsyncMock = () => jest.fn<() => Promise<unknown>>()
 
 /**
  * Mock for the GitHub Octokit client, used to simulate GitHub API interactions during tests.

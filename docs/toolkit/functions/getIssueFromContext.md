@@ -17,7 +17,7 @@ function getIssueFromContext(context?):
   | undefined;
 ```
 
-Defined in: [src/toolkit/api.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L85)
+Defined in: [src/toolkit/api.ts:83](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L83)
 
 Get the issue object from the GitHub context payload.
 

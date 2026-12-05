@@ -7,10 +7,10 @@
 # Function: main()
 
 ```ts
-function main(action, octokit?): Promise<string | void>;
+function main(action, octokit?): Promise<string>;
 ```
 
-Defined in: [src/action.ts:56](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L56)
+Defined in: [src/action.ts:52](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L52)
 
 Waits for the specified number of milliseconds as defined in the action's inputs.
 
@@ -23,6 +23,6 @@ Waits for the specified number of milliseconds as defined in the action's inputs
 
 ## Returns
 
-`Promise`\<`string` \| `void`\>
+`Promise`\<`string`\>
 
 Resolves with a string indicating the result of the action.

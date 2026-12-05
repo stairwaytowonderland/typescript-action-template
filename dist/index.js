@@ -558,7 +558,8 @@ function requireSymbols$5 () {
 	  kNoProxyAgent: Symbol('no proxy agent'),
 	  kHttpProxyAgent: Symbol('http proxy agent'),
 	  kHttpsProxyAgent: Symbol('https proxy agent'),
-	  kSocks5ProxyAgent: Symbol('socks5 proxy agent')
+	  kSocks5ProxyAgent: Symbol('socks5 proxy agent'),
+	  kInterceptorKind: Symbol('interceptor kind')
 	};
 	return symbols$5;
 }
@@ -1406,6 +1407,25 @@ function requireErrors$1 () {
 	  }
 	}
 
+	const kProxyConnectionError = Symbol.for('undici.error.UND_ERR_PRX_CONN');
+	class ProxyConnectionError extends UndiciError {
+	  constructor (cause, message, options = {}) {
+	    super(message, { cause, ...options });
+	    this.name = 'ProxyConnectionError';
+	    this.message = message || 'Proxy Connection failed';
+	    this.code = 'UND_ERR_PRX_CONN';
+	    this.cause = cause;
+	  }
+
+	  static [Symbol.hasInstance] (instance) {
+	    return instance && instance[kProxyConnectionError] === true
+	  }
+
+	  get [kProxyConnectionError] () {
+	    return true
+	  }
+	}
+
 	const kMaxOriginsReachedError = Symbol.for('undici.error.UND_ERR_MAX_ORIGINS_REACHED');
 	class MaxOriginsReachedError extends UndiciError {
 	  constructor (message) {
@@ -1474,6 +1494,7 @@ function requireErrors$1 () {
 	  RequestRetryError,
 	  ResponseError,
 	  SecureProxyConnectionError,
+	  ProxyConnectionError,
 	  MaxOriginsReachedError,
 	  Socks5ProxyError,
 	  MessageSizeExceededError
@@ -3710,6 +3731,8 @@ function requireDispatcher$1 () {
 	hasRequiredDispatcher$1 = 1;
 	const EventEmitter = require$$0;
 	const WrapHandler = requireWrapHandler();
+	const { InvalidArgumentError } = requireErrors$1();
+	const { kInterceptorKind } = requireSymbols$5();
 
 	const wrapInterceptor = (dispatch) => (opts, handler) => dispatch(opts, WrapHandler.wrap(handler));
 
@@ -3731,6 +3754,8 @@ function requireDispatcher$1 () {
 	    const interceptors = Array.isArray(args[0]) ? args[0] : args;
 	    let dispatch = this.dispatch.bind(this);
 
+	    const orderSensitiveKinds = [];
+
 	    for (const interceptor of interceptors) {
 	      if (interceptor == null) {
 	        continue
@@ -3740,12 +3765,30 @@ function requireDispatcher$1 () {
 	        throw new TypeError(`invalid interceptor, expected function received ${typeof interceptor}`)
 	      }
 
+	      if (interceptor[kInterceptorKind] != null) {
+	        orderSensitiveKinds.push(interceptor[kInterceptorKind]);
+	      }
+
 	      dispatch = interceptor(dispatch);
 	      dispatch = wrapInterceptor(dispatch);
 
 	      if (dispatch == null || typeof dispatch !== 'function' || dispatch.length !== 2) {
 	        throw new TypeError('invalid interceptor')
 	      }
+	    }
+
+	    // Several shipped interceptors are order-sensitive: they cooperate through
+	    // the redirect history threaded on the request context, and the cache
+	    // handler only receives it when the redirect interceptor is composed before
+	    // the cache interceptor. Composing `cache` before `redirect` silently
+	    // disables the cache's redirect-origin guards (cross-origin cache
+	    // poisoning, credential-bearing redirect replay), so fail fast instead of
+	    // storing an attacker-controlled or cross-principal response under a key
+	    // the application trusts.
+	    const cacheIndex = orderSensitiveKinds.indexOf('cache');
+	    const redirectIndex = orderSensitiveKinds.indexOf('redirect');
+	    if (cacheIndex !== -1 && redirectIndex !== -1 && cacheIndex < redirectIndex) {
+	      throw new InvalidArgumentError('the cache interceptor must be composed after the redirect interceptor; composing the cache before the redirect disables the cache\'s cross-origin and credential redirect guards (GHSA-75VM-9G8F-99J4, GHSA-MQG3-3V4R-CM32, GHSA-4W7W-5XRC-9H26, GHSA-7XG3-FPHP-28HG)')
 	    }
 
 	    return new Proxy(this, {
@@ -10119,9 +10162,11 @@ function requireClientH1$1 () {
 
 	  let mod;
 
-	  // We disable wasm SIMD on older versions of Node.js on ppc64 that are broken on Power >=9 architectures.
+	  // We disable wasm SIMD on older versions of Node.js on riscv64 and ppc64 that are broken on Power >=9 architectures.
 	  let useWasmSIMD = true;
-	  if (process.arch === 'ppc64') {
+	  if (process.arch === 'riscv64') {
+	    useWasmSIMD = false;
+	  } else if (process.arch === 'ppc64') {
 	    const [major, minor] = process.versions.node.split('.').map(n => parseInt(n, 10));
 	    if (major < 24 || (major === 24 && minor < 12)) {
 	      useWasmSIMD = false;
@@ -10421,9 +10466,31 @@ function requireClientH1$1 () {
 	  finish () {
 	    assert(currentParser === null);
 	    assert(this.ptr != null);
-	    assert(!this.paused);
 
 	    const { llhttp } = this;
+
+	    // The peer closed the connection. If the body parser was paused by
+	    // backpressure we must finish parsing before signalling EOF, otherwise
+	    // llhttp_finish() would crash (it used to assert !paused) or report a
+	    // half-parsed message. Backpressure is advisory here: onData keeps buffering
+	    // delivered bytes into the response stream, so resume across pauses and
+	    // drain whatever is still buffered on the socket. A Content-Length/chunked
+	    // body reaches on_message_complete during execute(); an EOF-delimited body
+	    // stays paused (its length is unknown) and is completed by llhttp_finish().
+	    if (this.paused) {
+	      let data;
+	      do {
+	        llhttp.llhttp_resume(this.ptr);
+	        this.paused = false;
+	        data = this.socket.read() || EMPTY_BUF;
+	        this.execute(data);
+	      } while (this.paused && data.length > 0)
+
+	      if (this.paused) {
+	        llhttp.llhttp_resume(this.ptr);
+	        this.paused = false;
+	      }
+	    }
 
 	    let ret;
 
@@ -11870,6 +11937,11 @@ function requireClientH2$1 () {
 	const { channels } = requireDiagnostics$1();
 
 	const kOpenStreams = Symbol('open streams');
+	const kHeldReplayAttempts = Symbol('held replay attempts');
+
+	// How many times a request held without a stream may be replayed after the
+	// connection holding it goes away (see refuseHeldRequests).
+	const MAX_HELD_REPLAY_ATTEMPTS = 1;
 
 	let extractBody;
 
@@ -12175,6 +12247,44 @@ function requireClientH2$1 () {
 	  }
 	}
 
+	// Count a connection that went away while holding the request against its
+	// replay budget. A peer that refuses every connection must eventually surface
+	// an error to the caller rather than being retried forever.
+	function registerHeldRefusal (request) {
+	  const attempts = (request[kHeldReplayAttempts] ?? 0) + 1;
+	  request[kHeldReplayAttempts] = attempts;
+
+	  return attempts <= MAX_HELD_REPLAY_ATTEMPTS
+	}
+
+	// Requests the session held back without opening a stream: a CONNECT or an
+	// extended CONNECT (WebSocket) waits for the peer's SETTINGS. No stream means
+	// no stream timeout ever applies to them. A connection that goes away in that
+	// state refused all of them, so count it against their replay budget.
+	// Otherwise a peer that keeps doing so turns one request into an unbounded
+	// reconnect loop.
+	function refuseHeldRequests (client, err) {
+	  const queue = client[kQueue];
+	  const failed = [];
+	  let j = client[kPendingIdx];
+
+	  for (let i = client[kPendingIdx]; i < queue.length; i++) {
+	    const request = queue[i];
+
+	    if (request != null && !registerHeldRefusal(request)) {
+	      failed.push(request);
+	    } else {
+	      queue[j++] = request;
+	    }
+	  }
+
+	  queue.length = j;
+
+	  for (let i = 0; i < failed.length; i++) {
+	    util.errorRequest(client, failed[i], err);
+	  }
+	}
+
 	function onHttp2SessionGoAway (errorCode) {
 	  // TODO(mcollina): Verify if GOAWAY implements the spec correctly:
 	  // https://datatracker.ietf.org/doc/html/rfc7540#section-6.8
@@ -12250,9 +12360,15 @@ function requireClientH2$1 () {
 	    this[kHTTP2Session].destroy(err);
 	  }
 
+	  const held = client[kRunning] === 0;
+
 	  client[kPendingIdx] = client[kRunningIdx];
 
 	  assert(client[kRunning] === 0);
+
+	  if (held) {
+	    refuseHeldRequests(client, err);
+	  }
 
 	  client.emit('disconnect', client[kUrl], [client], err);
 
@@ -13515,6 +13631,11 @@ function requireClient$1 () {
 
 	    if (request === null) {
 	      return
+	    }
+
+	    if (request.aborted) {
+	      client[kQueue].splice(client[kPendingIdx], 1);
+	      continue
 	    }
 
 	    if (client[kUrl].protocol === 'https:' && client[kServerName] !== request.servername) {
@@ -15522,7 +15643,7 @@ function requireProxyAgent$1 () {
 	const Agent = requireAgent$1();
 	const Pool = requirePool$1();
 	const DispatcherBase = requireDispatcherBase$1();
-	const { InvalidArgumentError, RequestAbortedError, SecureProxyConnectionError } = requireErrors$1();
+	const { InvalidArgumentError, RequestAbortedError, SecureProxyConnectionError, ProxyConnectionError } = requireErrors$1();
 	const buildConnector = requireConnect$1();
 	const Client = requireClient$1();
 	const { channels } = requireDiagnostics$1();
@@ -15631,7 +15752,10 @@ function requireProxyAgent$1 () {
 	    this[kProxy] = { uri: href, protocol };
 	    this[kRequestTls] = opts.requestTls;
 	    this[kProxyTls] = opts.proxyTls;
-	    this[kProxyHeaders] = opts.headers || {};
+	    // Copy the caller's headers: proxy-authorization is added below, and it
+	    // must not leak into an object the caller shares with other agents (such
+	    // as the HTTP and HTTPS proxies of an EnvHttpProxyAgent) or requests.
+	    this[kProxyHeaders] = { ...opts.headers };
 	    this[kTunnelProxy] = proxyTunnel;
 
 	    if (opts.auth && opts.token) {
@@ -15740,6 +15864,14 @@ function requireProxyAgent$1 () {
 	          if (err.code === 'ERR_TLS_CERT_ALTNAME_INVALID') {
 	            // Throw a custom error to avoid loop in client.js#connect
 	            callback(new SecureProxyConnectionError(err));
+	          } else if (err.code === 'UND_ERR_SOCKET') {
+	            // A socket failure while establishing the tunnel means the CONNECT
+	            // never completed, so there is nothing to recover - the proxy just
+	            // tore down the connection. client.js#onError treats UND_ERR_SOCKET
+	            // as a recoverable error on an established connection and leaves the
+	            // request queued, which makes connect() retry forever. Surface it as
+	            // a non-recoverable proxy error so the request fails instead. (#3897)
+	            callback(new ProxyConnectionError(err));
 	          } else {
 	            callback(err);
 	          }
@@ -15866,18 +15998,36 @@ function requireEnvHttpProxyAgent$1 () {
 
 	    const { httpProxy, httpsProxy, noProxy, ...agentOpts } = opts;
 
-	    this[kNoProxyAgent] = new Agent(agentOpts);
+	    // The environment picks the route (direct, NO_PROXY or proxied), so the
+	    // TLS options for the target must apply on every route, merged the same
+	    // way: field by field, `connect` over `requestTls` over `tls`. The direct
+	    // Agent reads them from `connect` and `tls`, a ProxyAgent from
+	    // `requestTls`. A `connect` function is a custom connector: it is used
+	    // as-is on direct routes and cannot be applied to the target of a proxy.
+	    const { connect, tls, requestTls } = agentOpts;
+	    const connectOpts = typeof connect === 'function' ? undefined : connect;
+	    const tlsOpts = typeof tls === 'object' ? tls : undefined;
+
+	    this[kNoProxyAgent] = new Agent(
+	      requestTls && typeof connect !== 'function'
+	        ? { ...agentOpts, connect: { ...requestTls, ...connect } }
+	        : agentOpts
+	    );
+
+	    const proxyOpts = connectOpts || tlsOpts
+	      ? { ...agentOpts, requestTls: { ...tlsOpts, ...requestTls, ...connectOpts } }
+	      : agentOpts;
 
 	    const HTTP_PROXY = httpProxy ?? process.env.http_proxy ?? process.env.HTTP_PROXY;
 	    if (HTTP_PROXY) {
-	      this[kHttpProxyAgent] = new ProxyAgent({ ...agentOpts, uri: HTTP_PROXY });
+	      this[kHttpProxyAgent] = new ProxyAgent({ ...proxyOpts, uri: HTTP_PROXY });
 	    } else {
 	      this[kHttpProxyAgent] = this[kNoProxyAgent];
 	    }
 
 	    const HTTPS_PROXY = httpsProxy ?? process.env.https_proxy ?? process.env.HTTPS_PROXY;
 	    if (HTTPS_PROXY) {
-	      this[kHttpsProxyAgent] = new ProxyAgent({ ...agentOpts, uri: HTTPS_PROXY });
+	      this[kHttpsProxyAgent] = new ProxyAgent({ ...proxyOpts, uri: HTTPS_PROXY });
 	    } else {
 	      this[kHttpsProxyAgent] = this[kHttpProxyAgent];
 	    }
@@ -16001,7 +16151,7 @@ function requireRetryHandler$1 () {
 	const assert = require$$0$1;
 
 	const { kRetryHandlerDefaultRetry } = requireSymbols$5();
-	const { RequestRetryError } = requireErrors$1();
+	const { RequestRetryError, RequestAbortedError } = requireErrors$1();
 	const WrapHandler = requireWrapHandler();
 	const {
 	  isDisturbed,
@@ -16225,6 +16375,17 @@ function requireRetryHandler$1 () {
 	  }
 
 	  static [kRetryHandlerDefaultRetry] (err, { state, opts }, cb) {
+	    // A malformed (undefined/null/non-object) error must not crash the process
+	    // (an unhandled 'error' event on the Client), nor trigger an endless retry
+	    // (a falsy error is treated by shouldRetry as "retry"). Normalize it to a
+	    // terminal error so it is surfaced downstream instead of throwing while
+	    // destructuring below.
+	    if (typeof err !== 'object' || err === null) {
+	      // `||` (not `??`) so any falsy value (undefined, null, false, 0, '') is
+	      // replaced by a terminal error rather than retrying forever.
+	      cb(err || new RequestAbortedError());
+	      return
+	    }
 	    const { statusCode, code, headers } = err;
 	    const { method, retryOptions } = opts;
 	    const {
@@ -16705,7 +16866,7 @@ function requireReadable$1 () {
 	    }
 
 	    if (err) {
-	      this[kAbort]();
+	      this[kAbort](err);
 	    }
 
 	    // Workaround for Node "bug". If the stream is destroyed in same
@@ -17549,6 +17710,9 @@ function requireApiStream$1 () {
 	    this.trailers = null;
 	    this.body = body;
 	    this.onInfo = onInfo || null;
+	    // Set once the factory's writable is tracked: from then on its lifecycle
+	    // owns the callback, which must not be invoked from onError.
+	    this.responseStarted = false;
 
 	    if (util.isStream(body)) {
 	      body.on('error', (err) => {
@@ -17615,12 +17779,16 @@ function requireApiStream$1 () {
 	      }
 
 	      this.callback = null;
-	      this.runInAsyncScope(callback, null, err || null, { opaque, trailers });
+	      if (callback) {
+	        this.runInAsyncScope(callback, null, err || null, { opaque, trailers });
+	      }
 
 	      if (err) {
 	        abort();
 	      }
 	    });
+
+	    this.responseStarted = true;
 
 	    res.on('drain', resume);
 
@@ -17663,7 +17831,7 @@ function requireApiStream$1 () {
 	    if (res) {
 	      this.res = null;
 	      util.destroy(res, err);
-	    } else if (callback) {
+	    } else if (callback && !this.responseStarted) {
 	      this.callback = null;
 	      queueMicrotask(() => {
 	        this.runInAsyncScope(callback, null, err, { opaque });
@@ -21106,8 +21274,12 @@ function requireRedirectHandler$1 () {
 	      ? null
 	      : headers.location;
 
-	    if (this.opts.origin) {
-	      this.history.push(new URL(this.opts.path, this.opts.origin));
+	    const requestUrl = this.opts.origin
+	      ? buildRequestUrl(this.opts.origin, this.opts.path)
+	      : undefined;
+
+	    if (requestUrl) {
+	      this.history.push(requestUrl);
 	    }
 
 	    if (!this.location) {
@@ -21124,7 +21296,7 @@ function requireRedirectHandler$1 () {
 	      receivedAt: Date.now()
 	    });
 
-	    const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
+	    const { origin, pathname, search } = util.parseURL(new URL(this.location, requestUrl));
 	    const path = search ? `${pathname}${search}` : pathname;
 
 	    // Check for redirect loops by seeing if we've already visited this URL in our history
@@ -21140,8 +21312,17 @@ function requireRedirectHandler$1 () {
 	    // Remove headers referring to the original URL.
 	    // By default it is Host only, unless it's a 303 (see below), which removes also all Content-* headers.
 	    // https://tools.ietf.org/html/rfc7231#section-6.4
-	    this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
+	    // this.opts.origin may be a URL object or a non-canonical string, while
+	    // origin is always URL.origin, so compare normalized origins.
+	    const crossOrigin = !this.opts.origin || new URL(this.opts.origin).origin !== origin;
+	    this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, crossOrigin);
 	    this.opts.path = path;
+	    if (crossOrigin && this.opts.servername != null) {
+	      // A TLS servername chosen for the original host must not be used to
+	      // verify the certificate of another origin. Let the next request derive
+	      // it from the new host instead.
+	      this.opts.servername = null;
+	    }
 	    this.opts.origin = origin;
 	    this.opts.query = null;
 	  }
@@ -21171,6 +21352,18 @@ function requireRedirectHandler$1 () {
 	  onResponseError (controller, error) {
 	    this.handler.onResponseError?.(controller, error);
 	  }
+	}
+
+	// The URL a request was actually sent to. `new URL(path, origin)` is not
+	// equivalent: a path such as `//other.example/x` is parsed as a
+	// protocol-relative URL and replaces the origin's host, so a hop to one origin
+	// would be recorded as a hop to another.
+	function buildRequestUrl (origin, path) {
+	  const base = new URL(origin);
+	  if (typeof path === 'string' && path[0] === '/') {
+	    return new URL(`${base.origin}${path}`)
+	  }
+	  return new URL(path, base)
 	}
 
 	// https://tools.ietf.org/html/rfc7231#section-6.4.4
@@ -21239,9 +21432,10 @@ function requireRedirect$1 () {
 	hasRequiredRedirect$1 = 1;
 
 	const RedirectHandler = requireRedirectHandler$1();
+	const { kInterceptorKind } = requireSymbols$5();
 
 	function createRedirectInterceptor ({ maxRedirections: defaultMaxRedirections } = {}) {
-	  return (dispatch) => {
+	  const interceptor = (dispatch) => {
 	    return function Intercept (opts, handler) {
 	      const { maxRedirections = defaultMaxRedirections, ...rest } = opts;
 
@@ -21253,7 +21447,9 @@ function requireRedirect$1 () {
 	      const redirectHandler = new RedirectHandler(dispatch, maxRedirections, dispatchOpts, handler);
 	      return dispatch(dispatchOpts, redirectHandler)
 	    }
-	  }
+	  };
+	  interceptor[kInterceptorKind] = 'redirect';
+	  return interceptor
 	}
 
 	redirect$1 = createRedirectInterceptor;
@@ -21448,7 +21644,7 @@ function requireDump$1 () {
 	  }
 
 	  onResponseError (controller, err) {
-	    super.onResponseError(controller, this.aborted === true ? this.reason : err);
+	    super.onResponseError(controller, this.aborted === true ? (this.reason ?? err ?? new RequestAbortedError()) : err);
 	  }
 
 	  onResponseData (controller, chunk) {
@@ -21469,7 +21665,7 @@ function requireDump$1 () {
 
 	  onResponseEnd (controller, trailers) {
 	    if (this.aborted === true) {
-	      super.onResponseError(controller, this.reason);
+	      super.onResponseError(controller, this.reason ?? new RequestAbortedError());
 	      return
 	    }
 
@@ -22096,8 +22292,19 @@ function requireCache$3 () {
 	const RESTRICTIVE_DIRECTIVE_NAMES = ['no-store', 'private', 'no-cache'];
 	const kInvalidCacheControlDirectives = Symbol('invalid cache-control directives');
 
+	// Optional whitespace (OWS) trimming per RFC 9110 §5.6.3. These run on
+	// server-controlled header values, so they must stay linear: regexes such as
+	// /[\t ]+$/ backtrack quadratically on a long internal whitespace run.
+	function isOWS (code) {
+	  return code === 0x20 || code === 0x09
+	}
+
 	function trimOWS (value) {
-	  return value.replace(/^[\t ]+|[\t ]+$/g, '')
+	  let start = 0;
+	  let end = value.length;
+	  while (start < end && isOWS(value.charCodeAt(start))) start++;
+	  while (end > start && isOWS(value.charCodeAt(end - 1))) end--;
+	  return start === 0 && end === value.length ? value : value.substring(start, end)
 	}
 
 	function arrayIncludes (array, value) {
@@ -22111,11 +22318,15 @@ function requireCache$3 () {
 	}
 
 	function trimOWSStart (value) {
-	  return value.replace(/^[\t ]+/, '')
+	  let start = 0;
+	  while (start < value.length && isOWS(value.charCodeAt(start))) start++;
+	  return start === 0 ? value : value.substring(start)
 	}
 
 	function trimOWSEnd (value) {
-	  return value.replace(/[\t ]+$/, '')
+	  let end = value.length;
+	  while (end > 0 && isOWS(value.charCodeAt(end - 1))) end--;
+	  return end === value.length ? value : value.substring(0, end)
 	}
 
 	function findUnescapedQuote (value, start) {
@@ -22380,6 +22591,59 @@ function requireCache$3 () {
 	  }
 	}
 
+	// Small body chunks are coalesced into bounded buffers before a cache store retains
+	// them. A response body delivered as many tiny chunks (e.g. a single-byte HTTP/1.1
+	// chunk per frame) would otherwise retain one `Buffer` object per chunk: the per-chunk
+	// object overhead vastly exceeds the byte length counted against the store limits and
+	// can exhaust the heap while those limits are still satisfied (GHSA-8GC2-Q8WW-GHWG).
+	const COALESCE_THRESHOLD = 64 * 1024; // 64 KiB
+	const COALESCE_MAX_CHUNKS = 1024;
+
+	/**
+	 * Collects body chunks into `body`, coalescing small chunks so that the number of
+	 * retained buffers is bounded by byte size, not chunk count. `flush()` must be
+	 * called once the body is complete.
+	 * @param {Buffer[]} body
+	 * @returns {{ push: (chunk: Buffer) => void, flush: () => void }}
+	 */
+	function createBodyChunkCoalescer (body) {
+	  let pendingChunks = [];
+	  let pendingSize = 0;
+
+	  const flush = () => {
+	    if (pendingChunks.length === 1) {
+	      body.push(pendingChunks[0]);
+	    } else if (pendingChunks.length > 1) {
+	      body.push(Buffer.concat(pendingChunks, pendingSize));
+	    }
+	    pendingChunks = [];
+	    pendingSize = 0;
+	  };
+
+	  const push = (chunk) => {
+	    if (chunk.byteLength >= COALESCE_THRESHOLD) {
+	      // Large chunks are forwarded as-is rather than copied.
+	      flush();
+	      body.push(chunk);
+	    } else {
+	      pendingChunks.push(chunk);
+	      pendingSize += chunk.byteLength;
+
+	      // Flush once the accumulated bytes (or number of chunks) reaches a
+	      // threshold. Bounding the chunk count keeps the transient pending set
+	      // small even when every chunk is a single byte.
+	      if (
+	        pendingSize >= COALESCE_THRESHOLD ||
+	        pendingChunks.length >= COALESCE_MAX_CHUNKS
+	      ) {
+	        flush();
+	      }
+	    }
+	  };
+
+	  return { push, flush }
+	}
+
 	/**
 	 * @see https://www.rfc-editor.org/rfc/rfc9111.html#name-cache-control
 	 * @see https://www.iana.org/assignments/http-cache-directives/http-cache-directives.xhtml
@@ -22548,7 +22812,11 @@ function requireCache$3 () {
 	              output[key] = true;
 	            } else if (output[key] !== true) {
 	              if (key in output) {
-	                output[key] = output[key].concat(headers);
+	                // Append in place: concat() would copy the accumulated list on
+	                // every repeated directive, which is quadratic.
+	                for (let j = 0; j < headers.length; j++) {
+	                  output[key].push(headers[j]);
+	                }
 	              } else {
 	                output[key] = headers;
 	              }
@@ -22561,7 +22829,7 @@ function requireCache$3 () {
 	              output[key] = true;
 	            } else if (output[key] !== true) {
 	              if (key in output) {
-	                output[key] = output[key].concat(fieldName);
+	                output[key].push(fieldName);
 	              } else {
 	                output[key] = [fieldName];
 	              }
@@ -22679,6 +22947,80 @@ function requireCache$3 () {
 	}
 
 	/**
+	 * Whether a revalidation response varies on a field the stored response did
+	 * not vary on.
+	 *
+	 * @param {{ vary?: Record<string, string | string[] | null> }} cachedValue
+	 * @param {Record<string, string | string[] | null> | undefined} varyDirectives
+	 *  The revalidation response's parsed Vary
+	 * @returns {boolean}
+	 */
+	function revalidationResponseAddsVary (cachedValue, varyDirectives) {
+	  if (!varyDirectives) {
+	    return false
+	  }
+
+	  for (const key in varyDirectives) {
+	    if (cachedValue.vary == null || !Object.hasOwn(cachedValue.vary, key)) {
+	      return true
+	    }
+	  }
+
+	  return false
+	}
+
+	/**
+	 * Whether a revalidation response's Vary adds or removes a field compared to
+	 * the stored response. A response without Vary leaves the stored one as is.
+	 *
+	 * @param {{ vary?: Record<string, string | string[] | null> }} cachedValue
+	 * @param {Record<string, string | string[] | null> | undefined} varyDirectives
+	 *  The revalidation response's parsed Vary
+	 * @returns {boolean}
+	 */
+	function revalidationResponseChangesVary (cachedValue, varyDirectives) {
+	  if (!varyDirectives) {
+	    return false
+	  }
+
+	  if (revalidationResponseAddsVary(cachedValue, varyDirectives)) {
+	    return true
+	  }
+
+	  for (const key in cachedValue.vary) {
+	    if (!Object.hasOwn(varyDirectives, key)) {
+	      return true
+	    }
+	  }
+
+	  return false
+	}
+
+	/**
+	 * Whether a revalidation response was produced by the cached URL itself, not by
+	 * a redirect target.
+	 *
+	 * @param {import('../../types/cache-interceptor.d.ts').default.CacheKey} cacheKey
+	 * @param {URL[] | undefined} history The URLs visited while following redirects
+	 * @returns {boolean}
+	 */
+	function revalidationTargetMatchesCacheKey (cacheKey, history) {
+	  if (!Array.isArray(history) || history.length === 0) {
+	    return true
+	  }
+
+	  try {
+	    const cachedUrl = new URL(cacheKey.path, cacheKey.origin);
+	    const responseUrl = history[history.length - 1];
+	    return responseUrl.origin === cachedUrl.origin &&
+	      responseUrl.pathname === cachedUrl.pathname &&
+	      responseUrl.search === cachedUrl.search
+	  } catch {
+	    return false
+	  }
+	}
+
+	/**
 	 * Note: this deviates from the spec a little. Empty etags ("", W/"") are valid,
 	 *  however, including them in cached resposnes serves little to no purpose.
 	 *
@@ -22710,6 +23052,40 @@ function requireCache$3 () {
 
 	  // Anything else
 	  return false
+	}
+
+	/**
+	 * Whether a validating (304) response's ETag refers to the same selected
+	 * representation as the cached value. A 304 may only freshen a stored response
+	 * when it identifies the same representation (RFC 9111 §4.3.4); a mismatched
+	 * validator must not be used to update freshness or metadata around an old body.
+	 *
+	 * @param {import('../../types/cache-interceptor.d.ts').default.CacheValue} cachedValue
+	 * @param {Record<string, string | string[] | null> | undefined} headers
+	 * @returns {boolean}
+	 */
+	function revalidationEtagMatchesCachedValue (cachedValue, headers) {
+	  if (!Object.hasOwn(headers ?? {}, 'etag')) {
+	    return true
+	  }
+
+	  const responseEtag = headers.etag;
+	  const cachedEtag = cachedValue.etag;
+	  if (
+	    typeof responseEtag !== 'string' ||
+	    typeof cachedEtag !== 'string' ||
+	    !isEtagUsable(responseEtag) ||
+	    !isEtagUsable(cachedEtag)
+	  ) {
+	    return false
+	  }
+
+	  if (!responseEtag.startsWith('W/')) {
+	    return responseEtag === cachedEtag
+	  }
+
+	  const cachedOpaqueTag = cachedEtag.startsWith('W/') ? cachedEtag.slice(2) : cachedEtag;
+	  return responseEtag.slice(2) === cachedOpaqueTag
 	}
 
 	/**
@@ -22780,15 +23156,21 @@ function requireCache$3 () {
 	  normalizeHeaders,
 	  assertCacheKey,
 	  assertCacheValue,
+	  createBodyChunkCoalescer,
 	  parseCacheControlHeader,
 	  hasInvalidCacheControlDirective,
 	  parseVaryHeader,
 	  hasVaryStar,
+	  revalidationResponseAddsVary,
+	  revalidationResponseChangesVary,
+	  revalidationTargetMatchesCacheKey,
 	  isInvalidOrWildcardVaryHeader,
 	  isEtagUsable,
+	  revalidationEtagMatchesCachedValue,
 	  assertCacheMethods,
 	  assertCacheStore,
-	  makeDeduplicationKey
+	  makeDeduplicationKey,
+	  trimOWS
 	};
 	return cache$3;
 }
@@ -23483,10 +23865,15 @@ function requireCacheHandler () {
 	const {
 	  parseCacheControlHeader,
 	  hasInvalidCacheControlDirective,
+	  revalidationResponseChangesVary,
+	  revalidationTargetMatchesCacheKey,
 	  parseVaryHeader,
 	  hasVaryStar,
 	  isInvalidOrWildcardVaryHeader,
-	  isEtagUsable
+	  isEtagUsable,
+	  trimOWS,
+	  revalidationEtagMatchesCachedValue,
+	  revalidationResponseAddsVary
 	} = requireCache$3();
 
 	/**
@@ -23535,10 +23922,6 @@ function requireCacheHandler () {
 	// Retention for revalidation-only entries (zero freshness lifetime but a
 	// validator present); each successful revalidation re-stores the entry.
 	const REVALIDATION_ONLY_RETENTION = 86400000; // 24 hours
-
-	function trimOWS (value) {
-	  return value.replace(/^[\t ]+|[\t ]+$/g, '')
-	}
 
 	function arrayIncludes (array, value) {
 	  for (let i = 0; i < array.length; i++) {
@@ -23704,16 +24087,26 @@ function requireCacheHandler () {
 	  #pending304End
 
 	  /**
-	   * @param {import('../../types/cache-interceptor.d.ts').default.CacheHandlerOptions} opts
+	   * Called when a validating (304) response does not identify the same
+	   * representation as the cached value, so the cached body must not be reused
+	   * or freshened. Lets a background revalidation discard the stale body and
+	   * re-fetch unconditionally.
+	   * @type {((cacheKey: import('../../types/cache-interceptor.d.ts').default.CacheKey) => void) | undefined}
+	   */
+	  #onInvalidRevalidation
+
+	  /**
+	   * @param {import('../../types/cache-interceptor.d.ts').default.CacheHandlerOptions & { onInvalidRevalidation?: (cacheKey: import('../../types/cache-interceptor.d.ts').default.CacheKey) => void }} opts
 	   * @param {import('../../types/cache-interceptor.d.ts').default.CacheKey} cacheKey
 	   * @param {import('../../types/dispatcher.d.ts').default.DispatchHandler} handler
 	   */
-	  constructor ({ store, type, cacheByDefault }, cacheKey, handler) {
+	  constructor ({ store, type, cacheByDefault, onInvalidRevalidation }, cacheKey, handler) {
 	    this.#store = store;
 	    this.#cacheType = type;
 	    this.#cacheByDefault = cacheByDefault;
 	    this.#cacheKey = cacheKey;
 	    this.#handler = handler;
+	    this.#onInvalidRevalidation = onInvalidRevalidation;
 	  }
 
 	  onRequestStart (controller, context) {
@@ -24010,6 +24403,42 @@ function requireCacheHandler () {
 	          // Do not create a new cache entry, as a 304 won't have a body - so cannot be cached.
 	          downstreamOnHeaders();
 	          finish304();
+	          return
+	        }
+
+	        // A 304 only freshens the stored response it validates (RFC 9111
+	        // §4.3.4). One produced by a redirect target, one carrying a different
+	        // ETag, or one that changes the fields the response varies on does
+	        // not: drop the stored entry rather than re-store its body under the
+	        // 304's metadata.
+	        //
+	        // When the 304 came from the cached URL itself but names another
+	        // representation (a different ETag, or a Vary field the stored
+	        // response did not vary on), a background revalidation re-fetches
+	        // unconditionally, mirroring the synchronous path.
+	        const targetMatches = revalidationTargetMatchesCacheKey(this.#cacheKey, this.#history);
+	        const refetch = targetMatches && (
+	          !revalidationEtagMatchesCachedValue(cachedValue, resHeaders) ||
+	          revalidationResponseAddsVary(cachedValue, varyDirectives)
+	        );
+	        if (
+	          !targetMatches ||
+	          refetch ||
+	          revalidationResponseChangesVary(cachedValue, varyDirectives)
+	        ) {
+	          // The cached body fetched from the store will not be reused; destroy
+	          // it so an async or remote store does not leak the underlying reader.
+	          // In the SWR path the stream serving the stale response is a separate
+	          // stream owned by sendCachedValue and is intentionally left untouched.
+	          if (util.isStream(cachedValue.body)) {
+	            cachedValue.body.on('error', noop).destroy();
+	          }
+	          deleteCachedValue(this.#store, this.#cacheKey);
+	          downstreamOnHeaders();
+	          finish304();
+	          if (refetch) {
+	            this.#onInvalidRevalidation?.(this.#cacheKey);
+	          }
 	          return
 	        }
 
@@ -24465,7 +24894,7 @@ function requireCacheHandler () {
 	    return MAX_RESPONSE_AGE
 	  }
 
-	  const age = BigInt(ageValue.replace(/^[\t ]+|[\t ]+$/g, ''));
+	  const age = BigInt(trimOWS(ageValue));
 	  if (age >= BigInt(MAX_RESPONSE_AGE / 1000)) {
 	    return MAX_RESPONSE_AGE
 	  }
@@ -24669,7 +25098,7 @@ function requireMemoryCacheStore () {
 
 	const { Writable } = require$$0$2;
 	const { EventEmitter } = require$$0;
-	const { assertCacheKey, assertCacheValue } = requireCache$3();
+	const { assertCacheKey, assertCacheValue, createBodyChunkCoalescer } = requireCache$3();
 
 	/**
 	 * @typedef {import('../../types/cache-interceptor.d.ts').default.CacheKey} CacheKey
@@ -24796,6 +25225,7 @@ function requireMemoryCacheStore () {
 
 	    const store = this;
 	    const entry = { ...key, ...val, body: [], size: 0 };
+	    const coalescer = createBodyChunkCoalescer(entry.body);
 
 	    return new Writable({
 	      write (chunk, encoding, callback) {
@@ -24808,12 +25238,14 @@ function requireMemoryCacheStore () {
 	        if (entry.size >= store.#maxEntrySize) {
 	          this.destroy();
 	        } else {
-	          entry.body.push(chunk);
+	          coalescer.push(chunk);
 	        }
 
 	        callback(null);
 	      },
 	      final (callback) {
+	        coalescer.flush();
+
 	        let entries = store.#entries.get(topLevelKey);
 	        if (!entries) {
 	          entries = [];
@@ -25097,13 +25529,17 @@ function requireCache$2 () {
 	  assertCacheMethods,
 	  makeCacheKey,
 	  normalizeHeaders,
+	  revalidationResponseAddsVary,
+	  revalidationTargetMatchesCacheKey,
 	  parseCacheControlHeader,
 	  isInvalidOrWildcardVaryHeader,
 	  parseVaryHeader,
-	  isEtagUsable
+	  trimOWS,
+	  revalidationEtagMatchesCachedValue
 	} = requireCache$3();
 	const { AbortError } = requireErrors$1();
 	const { parseHttpDate } = requireDate();
+	const { kInterceptorKind } = requireSymbols$5();
 
 	/**
 	 * @param {(string | RegExp)[] | undefined} origins
@@ -25123,10 +25559,6 @@ function requireCache$2 () {
 	}
 
 	const nop = () => {};
-
-	function trimOWS (value) {
-	  return value.replace(/^[\t ]+|[\t ]+$/g, '')
-	}
 
 	function arrayIncludes (array, value) {
 	  for (let i = 0; i < array.length; i++) {
@@ -25160,6 +25592,44 @@ function requireCache$2 () {
 	  }
 
 	  return false
+	}
+
+	const defaultPorts = { 'http:': '80', 'https:': '443' };
+
+	/**
+	 * The cache key is built from the origin, but an explicit Host header is what
+	 * the server sees as the target authority. Only requests without one, or with
+	 * one naming the origin's own host, may use the cache.
+	 * @param {Record<string, string | string[]>} headers normalized request headers
+	 * @param {string | URL} origin
+	 * @returns {boolean}
+	 */
+	function hostHeaderMatchesOrigin (headers, origin) {
+	  if (!Object.hasOwn(headers, 'host')) {
+	    return true
+	  }
+
+	  const host = headers.host;
+	  if (typeof host !== 'string') {
+	    return false
+	  }
+
+	  let url;
+	  try {
+	    url = new URL(origin);
+	  } catch {
+	    return false
+	  }
+
+	  const value = host.toLowerCase();
+	  if (value === url.host) {
+	    return true
+	  }
+
+	  // new URL() drops the default port, so `host:80` names the same authority.
+	  return url.port === '' &&
+	    defaultPorts[url.protocol] !== undefined &&
+	    value === `${url.host}:${defaultPorts[url.protocol]}`
 	}
 
 	/**
@@ -25233,25 +25703,6 @@ function requireCache$2 () {
 	  return headers['cache-control'] !== undefined
 	}
 
-	/**
-	 * @param {import('../../types/cache-interceptor.d.ts').default.GetResult} result
-	 * @param {Record<string, string | string[] | null> | undefined} varyDirectives
-	 * @returns {boolean}
-	 */
-	function revalidationResponseAddsVary (result, varyDirectives) {
-	  if (!varyDirectives) {
-	    return false
-	  }
-
-	  for (const key in varyDirectives) {
-	    if (result.vary == null || !Object.hasOwn(result.vary, key)) {
-	      return true
-	    }
-	  }
-
-	  return false
-	}
-
 	function deleteCachedValue (store, cacheKey) {
 	  try {
 	    store.delete(cacheKey)?.catch?.(nop);
@@ -25286,47 +25737,6 @@ function requireCache$2 () {
 	  }
 
 	  return headers
-	}
-
-	function revalidationTargetMatchesCacheKey (cacheKey, context) {
-	  const history = context?.history;
-	  if (!Array.isArray(history) || history.length === 0) {
-	    return true
-	  }
-
-	  try {
-	    const cachedUrl = new URL(cacheKey.path, cacheKey.origin);
-	    const responseUrl = history[history.length - 1];
-	    return responseUrl.origin === cachedUrl.origin &&
-	      responseUrl.pathname === cachedUrl.pathname &&
-	      responseUrl.search === cachedUrl.search
-	  } catch {
-	    return false
-	  }
-	}
-
-	function revalidationEtagMatchesCachedValue (result, headers) {
-	  if (!Object.hasOwn(headers, 'etag')) {
-	    return true
-	  }
-
-	  const responseEtag = headers.etag;
-	  const cachedEtag = result.etag;
-	  if (
-	    typeof responseEtag !== 'string' ||
-	    typeof cachedEtag !== 'string' ||
-	    !isEtagUsable(responseEtag) ||
-	    !isEtagUsable(cachedEtag)
-	  ) {
-	    return false
-	  }
-
-	  if (!responseEtag.startsWith('W/')) {
-	    return responseEtag === cachedEtag
-	  }
-
-	  const cachedOpaqueTag = cachedEtag.startsWith('W/') ? cachedEtag.slice(2) : cachedEtag;
-	  return responseEtag.slice(2) === cachedOpaqueTag
 	}
 
 	/**
@@ -25600,21 +26010,43 @@ function requireCache$2 () {
 	      queueMicrotask(() => {
 	        const headers = makeRevalidationHeaders(opts, result);
 
+	        // Silent handler that just updates the cache
+	        const updateCacheOnly = {
+	          onRequestStart () {},
+	          onRequestUpgrade () {},
+	          onResponseStart () {},
+	          onResponseData () {},
+	          onResponseEnd () {},
+	          onResponseError () {}
+	        };
+
+	        // If the background 304 does not identify the same representation as
+	        // the cached body (a mismatched ETag, or a newly added Vary field), the
+	        // cached body must not be freshened or replayed. Discard it and
+	        // re-fetch unconditionally so the cache reflects the origin's current
+	        // representation instead of binding the old body to a foreign
+	        // validator.
+	        const backgroundRefetch = () => {
+	          // Do not destroy result.body here. In the stale-while-revalidate
+	          // path it is the stream already being delivered to the caller by
+	          // sendCachedValue, which owns its lifecycle; destroying it would
+	          // truncate the in-flight stale response. (The synchronous refetch
+	          // below can destroy its result.body because there it is never served.)
+	          deleteCachedValue(globalOpts.store, cacheKey);
+	          dispatch(opts, new CacheHandler(globalOpts, cacheKey, updateCacheOnly));
+	        };
+
 	        // Background revalidation - update cache if we get new data
 	        dispatch(
 	          {
 	            ...opts,
 	            headers
 	          },
-	          new CacheHandler(globalOpts, cacheKey, {
-	            // Silent handler that just updates the cache
-	            onRequestStart () {},
-	            onRequestUpgrade () {},
-	            onResponseStart () {},
-	            onResponseData () {},
-	            onResponseEnd () {},
-	            onResponseError () {}
-	          })
+	          new CacheHandler(
+	            { ...globalOpts, onInvalidRevalidation: backgroundRefetch },
+	            cacheKey,
+	            updateCacheOnly
+	          )
 	        );
 	      });
 
@@ -25650,7 +26082,7 @@ function requireCache$2 () {
 	          if (success) {
 	            if (statusCode === 304) {
 	              if (
-	                !revalidationTargetMatchesCacheKey(cacheKey, context) ||
+	                !revalidationTargetMatchesCacheKey(cacheKey, context?.history) ||
 	                !revalidationEtagMatchesCachedValue(result, headers) ||
 	                revalidationResponseDisallowsCachedReuse(globalOpts.type, headers)
 	              ) {
@@ -25728,7 +26160,7 @@ function requireCache$2 () {
 	    }
 	  }
 
-	  return dispatch => {
+	  const interceptor = dispatch => {
 	    return (opts, handler) => {
 	      if (!opts.origin || arrayIncludes(safeMethodsToNotCache, opts.method)) {
 	        // Not a method we want to cache or we don't have the origin, skip
@@ -25770,6 +26202,16 @@ function requireCache$2 () {
 	          : undefined;
 
 	      if (reqCacheControl?.['no-store']) {
+	        return dispatch(opts, handler)
+	      }
+
+	      // A Host header naming another authority targets a different URI than
+	      // the cache key describes: neither look up, store nor invalidate.
+	      if (!hostHeaderMatchesOrigin(opts.headers, opts.origin)) {
+	        if (reqCacheControl?.['only-if-cached'] && arrayIncludes(util.safeHTTPMethods, opts.method)) {
+	          // Nothing is cached for this target, so answer like any other miss.
+	          return handleUncachedResponse(dispatch, globalOpts, undefined, handler, opts, reqCacheControl)
+	        }
 	        return dispatch(opts, handler)
 	      }
 
@@ -25828,7 +26270,9 @@ function requireCache$2 () {
 	        )
 	      }
 	    }
-	  }
+	  };
+	  interceptor[kInterceptorKind] = 'cache';
+	  return interceptor
 	};
 	return cache$2;
 }
@@ -26931,6 +27375,7 @@ function requireDeduplicate () {
 	const util = requireUtil$d();
 	const DeduplicationHandler = requireDeduplicationHandler();
 	const { normalizeHeaders, makeCacheKey, makeDeduplicationKey } = requireCache$3();
+	const { kInterceptorKind } = requireSymbols$5();
 
 	const pendingRequestsChannel = diagnosticsChannel.channel('undici:request:pending-requests');
 
@@ -26984,7 +27429,7 @@ function requireDeduplicate () {
 	   */
 	  const pendingRequests = new Map();
 
-	  return dispatch => {
+	  const interceptor = dispatch => {
 	    return (opts, handler) => {
 	      if (!opts.origin || methods.includes(opts.method) === false) {
 	        return dispatch(opts, handler)
@@ -27040,7 +27485,9 @@ function requireDeduplicate () {
 
 	      return dispatch(opts, deduplicationHandler)
 	    }
-	  }
+	  };
+	  interceptor[kInterceptorKind] = 'deduplicate';
+	  return interceptor
 	};
 	return deduplicate;
 }
@@ -27053,7 +27500,7 @@ function requireSqliteCacheStore () {
 	hasRequiredSqliteCacheStore = 1;
 
 	const { Writable } = require$$0$2;
-	const { assertCacheKey, assertCacheValue } = requireCache$3();
+	const { assertCacheKey, assertCacheValue, createBodyChunkCoalescer } = requireCache$3();
 
 	let DatabaseSync;
 
@@ -27370,6 +27817,7 @@ function requireSqliteCacheStore () {
 	     * @type {Buffer[] | null}
 	     */
 	    const body = [];
+	    const coalescer = createBodyChunkCoalescer(body);
 	    const store = this;
 
 	    return new Writable({
@@ -27378,7 +27826,7 @@ function requireSqliteCacheStore () {
 	        size += chunk.byteLength;
 
 	        if (size < store.#maxEntrySize) {
-	          body.push(chunk);
+	          coalescer.push(chunk);
 	        } else {
 	          this.destroy();
 	        }
@@ -27386,6 +27834,7 @@ function requireSqliteCacheStore () {
 	        callback();
 	      },
 	      final (callback) {
+	        coalescer.flush();
 	        store.set(key, { ...value, body });
 	        callback();
 	      }
@@ -38802,9 +39251,12 @@ function requireEventsource$1 () {
 	const { parseMIMEType } = requireDataUrl$1();
 	const { createFastMessageEvent } = requireEvents$1();
 	const { isNetworkError } = requireResponse$1();
-	const { kEnumerableProperty } = requireUtil$d();
+	const { isValidHeaderValue, kEnumerableProperty } = requireUtil$d();
 	const { environmentSettingsObject } = requireUtil$c();
 	const { getGlobalDispatcher } = requireGlobal$2();
+	const { isomorphicDecode } = requireInfra();
+
+	const textEncoder = new TextEncoder();
 
 	let experimentalWarned = false;
 
@@ -39147,8 +39599,12 @@ function requireEventsource$1 () {
 	      //         string, encoded as UTF-8.
 	      //      2. Set (`Last-Event-ID`, lastEventIDValue) in request's header
 	      //         list.
+	      this.#request.headersList.delete('last-event-id', true);
 	      if (this.#state.lastEventId.length) {
-	        this.#request.headersList.set('last-event-id', this.#state.lastEventId, true);
+	        const lastEventId = isomorphicDecode(textEncoder.encode(this.#state.lastEventId));
+	        if (isValidHeaderValue(lastEventId)) {
+	          this.#request.headersList.set('last-event-id', lastEventId, true);
+	        }
 	      }
 
 	      //   4. Fetch request and process the response obtained in this fashion, if any, as described earlier in this section.
@@ -48504,9 +48960,31 @@ function requireClientH1 () {
 	  finish () {
 	    assert(currentParser === null);
 	    assert(this.ptr != null);
-	    assert(!this.paused);
 
 	    const { llhttp } = this;
+
+	    // The peer closed the connection. If the body parser was paused by
+	    // backpressure we must finish parsing before signalling EOF, otherwise
+	    // llhttp_finish() would crash (it used to assert !paused) or report a
+	    // half-parsed message. Backpressure is advisory here: onData keeps buffering
+	    // delivered bytes into the response stream, so resume across pauses and
+	    // drain whatever is still buffered on the socket. A Content-Length/chunked
+	    // body reaches on_message_complete during execute(); an EOF-delimited body
+	    // stays paused (its length is unknown) and is completed by llhttp_finish().
+	    if (this.paused) {
+	      let data;
+	      do {
+	        llhttp.llhttp_resume(this.ptr);
+	        this.paused = false;
+	        data = this.socket.read() || EMPTY_BUF;
+	        this.execute(data);
+	      } while (this.paused && data.length > 0)
+
+	      if (this.paused) {
+	        llhttp.llhttp_resume(this.ptr);
+	        this.paused = false;
+	      }
+	    }
 
 	    let ret;
 
@@ -50638,8 +51116,17 @@ function requireRedirectHandler () {
 	    // Remove headers referring to the original URL.
 	    // By default it is Host only, unless it's a 303 (see below), which removes also all Content-* headers.
 	    // https://tools.ietf.org/html/rfc7231#section-6.4
-	    this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
+	    // this.opts.origin may be a URL object or a non-canonical string, while
+	    // origin is always URL.origin, so compare normalized origins.
+	    const crossOrigin = !this.opts.origin || new URL(this.opts.origin).origin !== origin;
+	    this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, crossOrigin);
 	    this.opts.path = path;
+	    if (crossOrigin && this.opts.servername != null) {
+	      // A TLS servername chosen for the original host must not be used to
+	      // verify the certificate of another origin. Let the next request derive
+	      // it from the new host instead.
+	      this.opts.servername = null;
+	    }
 	    this.opts.origin = origin;
 	    this.opts.maxRedirections = 0;
 	    this.opts.query = null;
@@ -52358,7 +52845,10 @@ function requireProxyAgent () {
 	      : [];
 	    this[kRequestTls] = opts.requestTls;
 	    this[kProxyTls] = opts.proxyTls;
-	    this[kProxyHeaders] = opts.headers || {};
+	    // Copy the caller's headers: proxy-authorization is added below, and it
+	    // must not leak into an object the caller shares with other agents (such
+	    // as the HTTP and HTTPS proxies of an EnvHttpProxyAgent) or requests.
+	    this[kProxyHeaders] = { ...opts.headers };
 	    this[kTunnelProxy] = proxyTunnel;
 
 	    if (opts.auth && opts.token) {
@@ -52556,18 +53046,36 @@ function requireEnvHttpProxyAgent () {
 
 	    const { httpProxy, httpsProxy, noProxy, ...agentOpts } = opts;
 
-	    this[kNoProxyAgent] = new Agent(agentOpts);
+	    // The environment picks the route (direct, NO_PROXY or proxied), so the
+	    // TLS options for the target must apply on every route, merged the same
+	    // way: field by field, `connect` over `requestTls` over `tls`. The direct
+	    // Agent reads them from `connect` and `tls`, a ProxyAgent from
+	    // `requestTls`. A `connect` function is a custom connector: it is used
+	    // as-is on direct routes and cannot be applied to the target of a proxy.
+	    const { connect, tls, requestTls } = agentOpts;
+	    const connectOpts = typeof connect === 'function' ? undefined : connect;
+	    const tlsOpts = typeof tls === 'object' ? tls : undefined;
+
+	    this[kNoProxyAgent] = new Agent(
+	      requestTls && typeof connect !== 'function'
+	        ? { ...agentOpts, connect: { ...requestTls, ...connect } }
+	        : agentOpts
+	    );
+
+	    const proxyOpts = connectOpts || tlsOpts
+	      ? { ...agentOpts, requestTls: { ...tlsOpts, ...requestTls, ...connectOpts } }
+	      : agentOpts;
 
 	    const HTTP_PROXY = httpProxy ?? process.env.http_proxy ?? process.env.HTTP_PROXY;
 	    if (HTTP_PROXY) {
-	      this[kHttpProxyAgent] = new ProxyAgent({ ...agentOpts, uri: HTTP_PROXY });
+	      this[kHttpProxyAgent] = new ProxyAgent({ ...proxyOpts, uri: HTTP_PROXY });
 	    } else {
 	      this[kHttpProxyAgent] = this[kNoProxyAgent];
 	    }
 
 	    const HTTPS_PROXY = httpsProxy ?? process.env.https_proxy ?? process.env.HTTPS_PROXY;
 	    if (HTTPS_PROXY) {
-	      this[kHttpsProxyAgent] = new ProxyAgent({ ...agentOpts, uri: HTTPS_PROXY });
+	      this[kHttpsProxyAgent] = new ProxyAgent({ ...proxyOpts, uri: HTTPS_PROXY });
 	    } else {
 	      this[kHttpsProxyAgent] = this[kHttpProxyAgent];
 	    }
@@ -54022,6 +54530,9 @@ function requireApiStream () {
 	    this.body = body;
 	    this.onInfo = onInfo || null;
 	    this.throwOnError = throwOnError || false;
+	    // Set once the factory's writable is tracked: from then on its lifecycle
+	    // owns the callback, which must not be invoked from onError.
+	    this.responseStarted = false;
 
 	    if (util.isStream(body)) {
 	      body.on('error', (err) => {
@@ -54100,12 +54611,16 @@ function requireApiStream () {
 	        }
 
 	        this.callback = null;
-	        this.runInAsyncScope(callback, null, err || null, { opaque, trailers });
+	        if (callback) {
+	          this.runInAsyncScope(callback, null, err || null, { opaque, trailers });
+	        }
 
 	        if (err) {
 	          abort();
 	        }
 	      });
+
+	      this.responseStarted = true;
 	    }
 
 	    res.on('drain', resume);
@@ -54149,7 +54664,7 @@ function requireApiStream () {
 	    if (res) {
 	      this.res = null;
 	      util.destroy(res, err);
-	    } else if (callback) {
+	    } else if (callback && !this.responseStarted) {
 	      this.callback = null;
 	      queueMicrotask(() => {
 	        this.runInAsyncScope(callback, null, err, { opaque });
@@ -55753,6 +56268,9 @@ function requireGlobal () {
 	const { InvalidArgumentError } = requireErrors();
 	const Agent = requireAgent();
 
+	// Fallback storage for when globalThis is not extensible (e.g. frozen)
+	let fallbackDispatcher;
+
 	if (getGlobalDispatcher() === undefined) {
 	  setGlobalDispatcher(new Agent());
 	}
@@ -55761,16 +56279,27 @@ function requireGlobal () {
 	  if (!agent || typeof agent.dispatch !== 'function') {
 	    throw new InvalidArgumentError('Argument agent must implement Agent')
 	  }
-	  Object.defineProperty(globalThis, globalDispatcher, {
-	    value: agent,
-	    writable: true,
-	    enumerable: false,
-	    configurable: false
-	  });
+
+	  try {
+	    Object.defineProperty(globalThis, globalDispatcher, {
+	      value: agent,
+	      writable: true,
+	      enumerable: false,
+	      configurable: false
+	    });
+	  } catch (err) {
+	    // globalThis is not extensible (e.g. Object.freeze(globalThis))
+	    // Use fallback storage instead
+	    if (err instanceof TypeError) {
+	      fallbackDispatcher = agent;
+	      return
+	    }
+	    throw err
+	  }
 	}
 
 	function getGlobalDispatcher () {
-	  return globalThis[globalDispatcher]
+	  return globalThis[globalDispatcher] ?? fallbackDispatcher
 	}
 
 	global$1 = {
@@ -64593,7 +65122,7 @@ function requireUtil$1 () {
 
 	const { kReadyState, kController, kResponse, kBinaryType, kWebSocketURL } = requireSymbols();
 	const { states, opcodes } = requireConstants();
-	const { ErrorEvent, createFastMessageEvent } = requireEvents();
+	const { ErrorEvent, CloseEvent, createFastMessageEvent } = requireEvents();
 	const { isUtf8 } = require$$0$5;
 	const { collectASequenceOfCodePointsFast, removeHTTPWhitespace } = requireDataUrl();
 
@@ -64793,11 +65322,26 @@ function requireUtil$1 () {
 	    response.socket.destroy();
 	  }
 
+	  // A connection that was never established has no socket close listener,
+	  // so the connection is closed here instead of in onSocketClose.
+	  const wasConnecting = isConnecting(ws);
+
+	  if (wasConnecting) {
+	    ws[kReadyState] = states.CLOSED;
+	  }
+
 	  if (reason) {
 	    // TODO: process.nextTick
 	    fireEvent('error', ws, (type, init) => new ErrorEvent(type, init), {
 	      error: new Error(reason),
 	      message: reason
+	    });
+	  }
+
+	  if (wasConnecting) {
+	    fireEvent('close', ws, (type, init) => new CloseEvent(type, init), {
+	      wasClean: false,
+	      code: 1006
 	    });
 	  }
 	}
@@ -65033,7 +65577,7 @@ function requireConnection () {
 	  kReceivedClose,
 	  kResponse
 	} = requireSymbols();
-	const { fireEvent, failWebsocketConnection, isClosing, isClosed, isEstablished, parseExtensions } = requireUtil$1();
+	const { fireEvent, failWebsocketConnection, isConnecting, isClosing, isClosed, isEstablished, parseExtensions } = requireUtil$1();
 	const { channels } = requireDiagnostics();
 	const { CloseEvent } = requireEvents();
 	const { makeRequest } = requireRequest();
@@ -65132,7 +65676,10 @@ function requireConnection () {
 	      // 1. If response is a network error or its status is not 101,
 	      //    fail the WebSocket connection.
 	      if (response.type === 'error' || response.status !== 101) {
-	        failWebsocketConnection(ws, 'Received network error or non-101 status code.');
+	        // close() aborts the fetch after it has already failed the connection.
+	        if (isConnecting(ws)) {
+	          failWebsocketConnection(ws, 'Received network error or non-101 status code.');
+	        }
 	        return
 	      }
 
@@ -73312,6 +73859,16 @@ class ActionInputs {
     /** The list of sensitive input keys that should be sanitized. */
     #_sensitiveKeys = [];
     /**
+     * The list of sensitive input keys that should be sanitized.
+     */
+    static DEFAULT_SENSITIVE_KEYS = ['token'];
+    /**
+     * Defines the behavior for handling safe input keys.
+     * - 'merge': Merge the provided sensitive keys with the default ones.
+     * - 'override': (Not implemented) Override the default sensitive keys with the provided ones.
+     */
+    static SAFE_INPUT_BEHAVIOR = 'merge';
+    /**
      * Constructs an instance of the ActionInputs class with the provided raw inputs.
      *
      * @param inputs The raw action inputs to be sanitized and stored.
@@ -73327,43 +73884,72 @@ class ActionInputs {
         }
     }
     /**
-     * Returns the action inputs with sensitive keys removed.
+     * Returns the action inputs with the specified keys removed.
+     *
+     * @param keys The keys to remove from the action inputs.
+     * @returns A new object with the specified keys removed.
      */
-    get safeInputs() {
-        return getSafeInputs(this, ...this.#_sensitiveKeys);
+    safeInputs(...keys) {
+        const sensitiveKeys = [];
+        /**
+         * Merge the default sensitive keys, instance-specific sensitive keys, and the provided keys.
+         *
+         * SAFE_INPUT_BEHAVIOR: merge
+         */
+        const mergedKeys = [
+            ...new Set([
+                ...this.constructor.DEFAULT_SENSITIVE_KEYS,
+                ...this.#_sensitiveKeys,
+                ...keys,
+            ]),
+        ];
+        sensitiveKeys.push(...mergedKeys);
+        /**
+         * SAFE_INPUT_BEHAVIOR: override
+         */
+        /* const sensitiveKeys =
+            keys.length > 0
+                ? keys
+                : this.#_sensitiveKeys.length > 0
+                    ? this.#_sensitiveKeys
+                    : (this.constructor as typeof ActionInputs).DEFAULT_SENSITIVE_KEYS */
+        return ActionInputs.safe(this, ...sensitiveKeys);
     }
-}
-/*
- * Utility functions for handling action inputs and sensitive information.
- */
-/**
- * Filters out specified keys from the action inputs object.
- *
- * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
- *
- * @example
- * const safeInputs = getSafeInputs(inputs, 'token', 'anotherKeyToRemove')
- *
- * @param inputs The action inputs object to filter.
- * @param keys The keys to remove from the inputs object.
- * @returns A new object with the specified keys removed from the inputs.
- */
-const getSafeInputs = (inputs, ...keys) => {
-    // Fallback to an empty object right away
-    const source = inputs ?? {};
-    // Optimization: If no keys are passed, return the shallow copy immediately
-    if (keys.length === 0) {
-        return { ...source };
+    /**
+     * @returns A string representation of the action inputs with sensitive keys removed.
+     */
+    toString() {
+        return JSON.stringify(this.safeInputs());
     }
-    // Filter keys linearly
-    const cleanInputs = Object.keys(source).reduce((acc, key) => {
-        if (!keys.includes(key)) {
-            acc[key] = source[key];
+    /**
+     * Filters out specified keys from the action inputs object.
+     *
+     * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
+     *
+     * @example
+     * const safeInputs = ActionInputs.safe(inputs, 'token', 'anotherKeyToRemove')
+     *
+     * @param inputs The action inputs object to filter.
+     * @param keys The keys to remove from the inputs object.
+     * @returns A new object with the specified keys removed from the inputs.
+     */
+    static safe = (inputs, ...keys) => {
+        // Fallback to an empty object right away
+        const source = inputs ?? {};
+        // Optimization: If no keys are passed, return the shallow copy immediately
+        if (keys.length === 0) {
+            return { ...source };
         }
-        return acc;
-    }, {});
-    return cleanInputs;
-};
+        // Filter keys linearly
+        const cleanInputs = Object.keys(source).reduce((acc, key) => {
+            if (!keys.includes(key)) {
+                acc[key] = source[key];
+            }
+            return acc;
+        }, {});
+        return cleanInputs;
+    };
+}
 /**
  * Provides methods to parse and normalize repository information from various sources.
  */
@@ -73519,20 +74105,17 @@ async function isOctokitAuthenticated(octokit, failOnError = false) {
  * If the environment is set to 'test', the function will skip live GitHub API authentication and return a mock Octokit client.
  *
  * @param token Optional GitHub token to use for authentication. If not provided, it will be read from the action inputs.
- * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
  * @returns A promise that resolves to an authenticated Octokit client instance, or undefined if authentication fails.
  */
-async function getAuth(token, failOnError = false) {
+async function getAuth(token) {
     if (!token?.trim()) {
-        const noTokenMsg = 'GitHub token is empty or missing.';
-        if (failOnError)
-            throw new Error(noTokenMsg);
+        const noTokenMsg = 'GitHub token is empty or missing ⚠️';
         if (token !== undefined)
             warning(noTokenMsg);
         return undefined;
     }
     const octokit = getOctokit(token);
-    const isAuthenticated = await isOctokitAuthenticated(octokit, failOnError);
+    const isAuthenticated = await isOctokitAuthenticated(octokit, true);
     if (!isAuthenticated)
         return undefined;
     return octokit;
@@ -73578,26 +74161,22 @@ const sleep = (ms, msg) => {
  * Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
  */
 class Inputs extends ActionInputs {
-    // * STEP 1a: Define individual action inputs as class properties
+    // Add public override behavior for the default sensitive keys if desired
+    // static override DEFAULT_SENSITIVE_KEYS: string[] = ['token']
+    // * STEP 1a: Define sensitive inputs (if applicable)
+    // ------------------------------------------------------------
+    // Uncomment the following if using a 'token' input
+    // token: string = core.getInput('github-token', { required: true })
+    // ------------------------------------------------------------
+    // * STEP 1b: Override default action inputs
+    // ------------------------------------------------------------
+    /** Indicates if the action should run in dry-run mode. */
+    dryRun = getBooleanInput('dry-run');
+    // ------------------------------------------------------------
+    // * STEP 1c: Define additional action inputs as class properties
+    // ------------------------------------------------------------
     /** The number of milliseconds to wait as a string input. */
-    milliseconds;
-    /**
-     * Constructs an instance of the Inputs class with sanitized action inputs.
-     *
-     * @param inputs The raw action inputs to be sanitized and stored.
-     */
-    constructor(inputs, sensitiveKeys = ['token']) {
-        // Initialize the base ActionInputs class with sanitized token and dryRun values
-        super({
-            // * STEP 1b: Uncomment the following if using a 'token' input
-            /* token: inputs?.token || core.getInput('github-token', { required: true }), */
-            dryRun: inputs?.dryRun || getBooleanInput('dry-run'),
-        }, 
-        // * STEP 1c: List of sensitive action inputs to be sanitized
-        sensitiveKeys);
-        // * STEP 1d: Initialize additional action inputs
-        this.milliseconds = inputs?.milliseconds || getInput('milliseconds');
-    }
+    milliseconds = parseInt(getInput('milliseconds'));
 }
 // * STEP 2: Implement the main action logic using the defined configuration and inputs
 /**
@@ -73610,7 +74189,7 @@ const main = async (action,
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 octokit) => {
     // Main logic for the action begins here ...
-    const ms = parseInt(action.inputs?.milliseconds);
+    const ms = action.inputs?.milliseconds;
     // Consider gathering action information into a single object
     // for reporting purposes
     const actionInfo = {
@@ -73657,13 +74236,12 @@ class Action {
      * @returns A promise that resolves when the action has completed its run.
      */
     async run() {
-        // Shows a warning if no token is provided but there should be (indicated by Inputs having a token key)
-        // const octokit = this.inputs?.token === '' ? await getAuth(this.inputs?.token as string) : undefined
         const octokit = await getAuth(this.inputs?.token);
         if (this.inputs?.token === '' && !octokit) {
             const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.';
-            setFailed(authFailedMsg);
-            return;
+            throw new Error(authFailedMsg);
+            // core.setFailed(authFailedMsg)
+            // return
         }
         return main(this);
     }
@@ -73709,7 +74287,9 @@ class Action {
  * @returns An instance of the Inputs class containing the sanitized action inputs.
  */
 function getInputs() {
-    return new Inputs();
+    // Define additional sensitive keys if needed
+    const sensitiveKeys = []; // [...Inputs.DEFAULT_SENSITIVE_KEYS]
+    return new Inputs({}, sensitiveKeys);
 }
 /**
  * Runs the main logic for the GitHub Action.
@@ -73725,7 +74305,6 @@ const run = async () => {
         const action = new Action(context, inputs);
         await action.run();
         debug('Your GitHub action completed successfully!');
-        // process.exit(0)
     }
     catch (error) {
         if (error instanceof Error) {
@@ -73735,7 +74314,12 @@ const run = async () => {
         else {
             setFailed(String(error));
         }
-        // process.exit(1)
+        debug('Your GitHub action failed.');
+        // Set the exit code to indicate a command failure
+        process.exitCode = 1;
+    }
+    finally {
+        debug(`Action run has finished (${process.exitCode ?? 0}).`);
     }
 };
 

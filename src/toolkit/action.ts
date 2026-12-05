@@ -19,9 +19,17 @@ import { normalizeOptional } from './utils.js'
 export type GitHubContext = typeof Context
 
 /**
+ * Represents the dry-run configuration for a GitHub Action.
+ */
+export interface DryRun {
+	/** Indicates if the action should run in dry-run mode. */
+	dryRun: boolean
+}
+
+/**
  * Represents the configuration for a GitHub Action that includes a `run` method.
  */
-export interface ActionRun {
+export interface ActionRun extends DryRun {
 	/**
 	 * Executes the main logic of the GitHub Action.
 	 *
@@ -33,16 +41,11 @@ export interface ActionRun {
 /**
  * Represents the base configuration for a GitHub Actions run.
  */
-export interface ActionConfig {
-	/** Indicates if the action should run in dry-run mode. */
-	dryRun: boolean
-
+export interface ActionConfig extends DryRun {
 	/** The GitHub context object. */
 	context: GitHubContext
-
 	/** The actor (user) who triggered the GitHub Action. */
 	actor: string
-
 	/** The repository associated with the GitHub Action. */
 	repo: SimpleRepository
 }
@@ -50,7 +53,7 @@ export interface ActionConfig {
 /**
  * Represents the non-nullable action inputs for the GitHub Action.
  */
-export abstract class ActionInputs {
+export abstract class ActionInputs implements DryRun {
 	/** The action input key-value pairs. */
 	[key: string]: unknown
 	/** Indicates if the action should run in dry-run mode. */
@@ -60,6 +63,18 @@ export abstract class ActionInputs {
 
 	/** The list of sensitive input keys that should be sanitized. */
 	readonly #_sensitiveKeys: string[] = []
+
+	/**
+	 * The list of sensitive input keys that should be sanitized.
+	 */
+	static readonly DEFAULT_SENSITIVE_KEYS: string[] = ['token']
+
+	/**
+	 * Defines the behavior for handling safe input keys.
+	 * - 'merge': Merge the provided sensitive keys with the default ones.
+	 * - 'override': (Not implemented) Override the default sensitive keys with the provided ones.
+	 */
+	static readonly SAFE_INPUT_BEHAVIOR: 'merge' | 'override' = 'merge'
 
 	/**
 	 * Constructs an instance of the ActionInputs class with the provided raw inputs.
@@ -79,10 +94,81 @@ export abstract class ActionInputs {
 	}
 
 	/**
-	 * Returns the action inputs with sensitive keys removed.
+	 * Returns the action inputs with the specified keys removed.
+	 *
+	 * @param keys The keys to remove from the action inputs.
+	 * @returns A new object with the specified keys removed.
 	 */
-	get safeInputs() {
-		return getSafeInputs(this, ...this.#_sensitiveKeys)
+	safeInputs<K extends keyof ActionInputs>(...keys: K[]): ReturnType<typeof ActionInputs.safe> {
+		const sensitiveKeys: (string | K)[] = []
+
+		/**
+		 * Merge the default sensitive keys, instance-specific sensitive keys, and the provided keys.
+		 *
+		 * SAFE_INPUT_BEHAVIOR: merge
+		 */
+		const mergedKeys = [
+			...new Set([
+				...(this.constructor as typeof ActionInputs).DEFAULT_SENSITIVE_KEYS,
+				...this.#_sensitiveKeys,
+				...keys,
+			]),
+		]
+		sensitiveKeys.push(...mergedKeys)
+
+		/**
+		 * SAFE_INPUT_BEHAVIOR: override
+		 */
+		/* const sensitiveKeys =
+			keys.length > 0
+				? keys
+				: this.#_sensitiveKeys.length > 0
+					? this.#_sensitiveKeys
+					: (this.constructor as typeof ActionInputs).DEFAULT_SENSITIVE_KEYS */
+
+		return ActionInputs.safe(this, ...sensitiveKeys)
+	}
+
+	/**
+	 * @returns A string representation of the action inputs with sensitive keys removed.
+	 */
+	toString() {
+		return JSON.stringify(this.safeInputs())
+	}
+
+	/**
+	 * Filters out specified keys from the action inputs object.
+	 *
+	 * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
+	 *
+	 * @example
+	 * const safeInputs = ActionInputs.safe(inputs, 'token', 'anotherKeyToRemove')
+	 *
+	 * @param inputs The action inputs object to filter.
+	 * @param keys The keys to remove from the inputs object.
+	 * @returns A new object with the specified keys removed from the inputs.
+	 */
+	static safe = <K extends keyof ActionInputs>(inputs?: ActionInputs, ...keys: K[]): Omit<ActionInputs, K> => {
+		// Fallback to an empty object right away
+		const source = inputs ?? ({} as ActionInputs)
+
+		// Optimization: If no keys are passed, return the shallow copy immediately
+		if (keys.length === 0) {
+			return { ...source } as unknown as Omit<ActionInputs, K>
+		}
+
+		// Filter keys linearly
+		const cleanInputs = Object.keys(source).reduce(
+			(acc, key) => {
+				if (!keys.includes(key as K)) {
+					acc[key] = source[key as keyof ActionInputs]
+				}
+				return acc
+			},
+			{} as Record<string, unknown>
+		)
+
+		return cleanInputs as unknown as Omit<ActionInputs, K>
 	}
 }
 
@@ -102,52 +188,31 @@ export abstract class ActionInputs {
  * @param keys The keys to remove from the inputs object.
  * @returns A new object with the specified keys removed from the inputs.
  */
-export const getSafeInputs = <K extends keyof ActionInputs>(
-	inputs?: ActionInputs,
-	...keys: K[]
-): Omit<ActionInputs, K> => {
-	// Fallback to an empty object right away
-	const source = inputs ?? ({} as ActionInputs)
+// export const getSafeInputs = <K extends keyof ActionInputs>(
+// 	inputs?: ActionInputs,
+// 	...keys: K[]
+// ): Omit<ActionInputs, K> => {
+// 	// Fallback to an empty object right away
+// 	const source = inputs ?? ({} as ActionInputs)
 
-	// Optimization: If no keys are passed, return the shallow copy immediately
-	if (keys.length === 0) {
-		return { ...source } as unknown as Omit<ActionInputs, K>
-	}
+// 	// Optimization: If no keys are passed, return the shallow copy immediately
+// 	if (keys.length === 0) {
+// 		return { ...source } as unknown as Omit<ActionInputs, K>
+// 	}
 
-	// Filter keys linearly
-	const cleanInputs = Object.keys(source).reduce(
-		(acc, key) => {
-			if (!keys.includes(key as K)) {
-				acc[key] = source[key as keyof ActionInputs]
-			}
-			return acc
-		},
-		{} as Record<string, unknown>
-	)
+// 	// Filter keys linearly
+// 	const cleanInputs = Object.keys(source).reduce(
+// 		(acc, key) => {
+// 			if (!keys.includes(key as K)) {
+// 				acc[key] = source[key as keyof ActionInputs]
+// 			}
+// 			return acc
+// 		},
+// 		{} as Record<string, unknown>
+// 	)
 
-	return cleanInputs as unknown as Omit<ActionInputs, K>
-}
-/*
-export const getSafeInputs = <K extends keyof ActionInputs>(
-	inputs?: ActionInputs,
-	...keys: K[]
-): Omit<ActionInputs, K> => {
-	// Fallback to an empty object if inputs is undefined
-	const initialObj = inputs ?? {}
-
-	// Iteratively destructure each key out of the object
-	const cleanInputs = keys.reduce(
-		(acc, key) => {
-			// eslint-disable-next-line @typescript-eslint/no-unused-vars
-			const { [key]: _, ...remaining } = acc
-			return remaining
-		},
-		initialObj as Record<string, unknown>
-	)
-
-	return cleanInputs as Omit<ActionInputs, K>
-}
-*/
+// 	return cleanInputs as unknown as Omit<ActionInputs, K>
+// }
 
 /*
  * Repository related
@@ -173,7 +238,6 @@ export interface SimpleRepository extends Partial<GitHubContext['repo']> {
 export class ActionRepository implements SimpleRepository {
 	/** The repository name. */
 	repo?: string
-
 	/** The repository owner. */
 	owner?: string
 

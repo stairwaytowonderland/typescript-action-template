@@ -19,6 +19,7 @@ Exports all the modules from the toolkit.
 
 | Interface | Description |
 | ------ | ------ |
+| [DryRun](interfaces/DryRun.md) | Represents the dry-run configuration for a GitHub Action. |
 | [ActionRun](interfaces/ActionRun.md) | Represents the configuration for a GitHub Action that includes a `run` method. |
 | [ActionConfig](interfaces/ActionConfig.md) | Represents the base configuration for a GitHub Actions run. |
 | [SimpleRepository](interfaces/SimpleRepository.md) | Represents basic information about a GitHub repository. |
@@ -35,7 +36,6 @@ Exports all the modules from the toolkit.
 
 | Function | Description |
 | ------ | ------ |
-| [getSafeInputs](functions/getSafeInputs.md) | Filters out specified keys from the action inputs object. |
 | [isOctokitAuthenticated](functions/isOctokitAuthenticated.md) | Checks if the provided Octokit client is authenticated for the given repository action. |
 | [getAuth](functions/getAuth.md) | Retrieves an authenticated Octokit client using the provided GitHub token or the token from the action inputs. |
 | [getIssueFromContext](functions/getIssueFromContext.md) | Get the issue object from the GitHub context payload. |

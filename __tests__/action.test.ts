@@ -18,7 +18,13 @@ import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils
 // Type-only imports are safe at the top
 import type { GitHubContext } from '#toolkit'
 
-// 1. Declare module mocks FIRST (do NOT mock ../src/action.js here)
+/*
+ * 1. Mocks should be declared before the module being tested is imported.
+ *
+ * This ensures that the main module uses the mocked versions of its dependencies.
+ */
+
+// Import the toolkit module before mocking it to ensure the mock is applied correctly.
 const toolkit = await import('#toolkit')
 
 jest.unstable_mockModule('@actions/core', () => core)
@@ -27,17 +33,24 @@ jest.unstable_mockModule('#toolkit', () => ({
 	getAuth: mockGetAuth,
 }))
 
-// 2. Dynamically import the modules under test AFTER mocks are registered
+/*
+ * 2. The module being tested should be imported dynamically.
+ *
+ * This ensures that the mocks are used in place of any actual dependencies.
+ */
+
 const { Action, Inputs } = await import('../src/action.js')
 
 describe('Action Logic', () => {
 	let inputs: Record<string, string>
 
 	beforeEach(() => {
+		// Define the default inputs for the test
 		inputs = {
 			// * Uncomment the following if using a 'token' input
 			/* token: 'mock-token', */
 
+			// Additional inputs ...
 			dryRun: 'false',
 			milliseconds: '500',
 		}
@@ -93,11 +106,13 @@ describe('Action Logic', () => {
 			const action = new Action(github.context as GitHubContext, new Inputs())
 			action.inputs.token = ''
 
-			const result = await action.run()
+			const result = action.run()
+			await expect(result).rejects.toThrow('Failed to obtain an authenticated Octokit instance.')
 
-			expect(core.setFailed).toHaveBeenCalledWith('Failed to obtain an authenticated Octokit instance.')
 			expect(core.setOutput).not.toHaveBeenCalled()
-			expect(result).toBeUndefined()
+			// const result = await action.run()
+			// expect(core.setFailed).toHaveBeenCalledWith('Failed to obtain an authenticated Octokit instance.')
+			// expect(result).toBeUndefined()
 		})
 	})
 })

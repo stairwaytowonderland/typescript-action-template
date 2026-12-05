@@ -10,7 +10,7 @@
 function run(): Promise<void>;
 ```
 
-Defined in: [src/main.ts:31](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/main.ts#L31)
+Defined in: [src/main.ts:33](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/main.ts#L33)
 
 Runs the main logic for the GitHub Action.
 

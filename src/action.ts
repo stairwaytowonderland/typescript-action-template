@@ -20,30 +20,26 @@ import { sleep } from './utils.js'
  * Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
  */
 export class Inputs extends ActionInputs {
-	// * STEP 1a: Define individual action inputs as class properties
+	// Add public override behavior for the default sensitive keys if desired
+	// static override DEFAULT_SENSITIVE_KEYS: string[] = ['token']
+
+	// * STEP 1a: Define sensitive inputs (if applicable)
+	// ------------------------------------------------------------
+	// Uncomment the following if using a 'token' input
+	// token: string = core.getInput('github-token', { required: true })
+	// ------------------------------------------------------------
+
+	// * STEP 1b: Override default action inputs
+	// ------------------------------------------------------------
+	/** Indicates if the action should run in dry-run mode. */
+	dryRun: boolean = core.getBooleanInput('dry-run')
+	// ------------------------------------------------------------
+
+	// * STEP 1c: Define additional action inputs as class properties
+	// ------------------------------------------------------------
 	/** The number of milliseconds to wait as a string input. */
-	milliseconds: string
-
-	/**
-	 * Constructs an instance of the Inputs class with sanitized action inputs.
-	 *
-	 * @param inputs The raw action inputs to be sanitized and stored.
-	 */
-	constructor(inputs?: Partial<Inputs>, sensitiveKeys: string[] = ['token']) {
-		// Initialize the base ActionInputs class with sanitized token and dryRun values
-		super(
-			{
-				// * STEP 1b: Uncomment the following if using a 'token' input
-				/* token: inputs?.token || core.getInput('github-token', { required: true }), */
-				dryRun: inputs?.dryRun || core.getBooleanInput('dry-run'),
-			},
-			// * STEP 1c: List of sensitive action inputs to be sanitized
-			sensitiveKeys
-		)
-
-		// * STEP 1d: Initialize additional action inputs
-		this.milliseconds = inputs?.milliseconds || core.getInput('milliseconds')
-	}
+	milliseconds: number = parseInt(core.getInput('milliseconds'))
+	// ------------------------------------------------------------
 }
 
 // * STEP 2: Implement the main action logic using the defined configuration and inputs
@@ -57,9 +53,9 @@ export const main = async (
 	action: Action,
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	octokit?: OctokitClient
-): Promise<string | void> => {
+): Promise<string> => {
 	// Main logic for the action begins here ...
-	const ms: number = parseInt(action.inputs?.milliseconds)
+	const ms: number = action.inputs?.milliseconds
 
 	// Consider gathering action information into a single object
 	// for reporting purposes
@@ -97,7 +93,7 @@ export async function delay(milliseconds: number): Promise<string> {
  *
  * Customize this interface to include any additional configuration options required for your action.
  */
-interface ActionInfo extends NonNullable<Inputs['safeInputs']> {
+interface ActionInfo extends ReturnType<Inputs['safeInputs']> {
 	/** The number of milliseconds to wait during the action execution. */
 	milliseconds: number
 }
@@ -126,15 +122,14 @@ export class Action implements ActionConfig, ActionRun {
 	 *
 	 * @returns A promise that resolves when the action has completed its run.
 	 */
-	async run(): Promise<unknown> {
-		// Shows a warning if no token is provided but there should be (indicated by Inputs having a token key)
-		// const octokit = this.inputs?.token === '' ? await getAuth(this.inputs?.token as string) : undefined
+	async run(): Promise<string> {
 		const octokit = await getAuth(this.inputs?.token)
 
 		if (this.inputs?.token === '' && !octokit) {
 			const authFailedMsg = 'Failed to obtain an authenticated Octokit instance.'
-			core.setFailed(authFailedMsg)
-			return
+			throw new Error(authFailedMsg)
+			// core.setFailed(authFailedMsg)
+			// return
 		}
 		return main(this, octokit as OctokitClient)
 	}

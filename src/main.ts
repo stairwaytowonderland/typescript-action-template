@@ -17,8 +17,10 @@ import { Action, Inputs } from './action.js'
  *
  * @returns An instance of the Inputs class containing the sanitized action inputs.
  */
-export function getInputs(): Inputs {
-	return new Inputs()
+export function getInputs() {
+	// Define additional sensitive keys if needed
+	const sensitiveKeys: string[] = [] // [...Inputs.DEFAULT_SENSITIVE_KEYS]
+	return new Inputs({}, sensitiveKeys)
 }
 
 /**
@@ -36,7 +38,6 @@ export const run = async (): Promise<void> => {
 		await action.run()
 
 		core.debug('Your GitHub action completed successfully!')
-		// process.exit(0)
 	} catch (error) {
 		if (error instanceof Error) {
 			const message = error.cause ? `${error.message}: ${error.cause}` : `${error.message}`
@@ -44,7 +45,13 @@ export const run = async (): Promise<void> => {
 		} else {
 			core.setFailed(String(error))
 		}
-		// process.exit(1)
+
+		core.debug('Your GitHub action failed.')
+
+		// Set the exit code to indicate a command failure
+		process.exitCode = 1
+	} finally {
+		core.debug(`Action run has finished (${process.exitCode ?? 0}).`)
 	}
 }
 

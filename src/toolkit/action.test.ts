@@ -2,7 +2,7 @@
 
 // Import mocked GitHub module from fixtures
 import * as github from './__fixtures__/github.js'
-import { Inputs } from './__fixtures__/action.js'
+import { MockActionInputs } from './__fixtures__/action.js'
 
 /**
  * Import the source to be tested
@@ -11,28 +11,59 @@ import { Inputs } from './__fixtures__/action.js'
 // Import types
 import type { SimpleRepository, GitHubContext } from './action.js'
 // Import functions and classes
-import { ActionRepository, getSafeInputs } from './action.js'
+import { ActionRepository } from './action.js'
 
 describe('Action Setup', () => {
 	describe('ActionInputs', () => {
-		describe('getSafeInputs', () => {
-			test('returns an empty object if input is undefined', () => {
-				const safeInputs = getSafeInputs(undefined, 'token')
-				expect(safeInputs).toEqual({})
+		beforeEach(() => {
+			MockActionInputs.DEFAULT_SENSITIVE_KEYS = ['token']
+		})
+
+		test('initializes with sensitive keys', () => {
+			const inputs = new MockActionInputs({ token: 'mock-token' }, ['token'])
+			expect(inputs).toBeInstanceOf(MockActionInputs)
+		})
+
+		test('returns a JSON string representation', () => {
+			const inputs = new MockActionInputs({
+				token: 'mock-token',
+				dryRun: true,
+			})
+
+			expect(JSON.parse(inputs.toString())).toEqual({
+				dryRun: true,
 			})
 		})
 
-		describe('safeInputs (getter)', () => {
+		describe('safe static method', () => {
+			test('returns an empty object if input is undefined', () => {
+				const safeInputs = MockActionInputs.safe(undefined, 'token')
+				expect(safeInputs).toEqual({})
+			})
+
+			test('initializes without input values', () => {
+				const inputs = new MockActionInputs()
+				expect(inputs).toBeInstanceOf(MockActionInputs)
+			})
+
+			test('returns a shallow copy if no keys are specified', () => {
+				const inputs = new MockActionInputs({ token: 'mock-token', dryRun: true })
+				const safeInputs = MockActionInputs.safe(inputs)
+				expect(safeInputs).toEqual(inputs)
+			})
+		})
+
+		describe('safeInputs instance method', () => {
 			test('returns default safe inputs', () => {
-				const inputs = new Inputs()
-				const safeInputs = inputs.safeInputs
+				const inputs = new MockActionInputs()
+				const safeInputs = inputs.safeInputs()
 				expect(safeInputs).toEqual({ dryRun: false })
 			})
 
 			test('contains inputs with specified keys removed', () => {
-				const inputs = new Inputs({ token: 'mock-token', dryRun: true, milliseconds: '1000' }, ['token'])
-				const safeInputs = inputs.safeInputs
-				expect(safeInputs).toEqual({ dryRun: true, milliseconds: '1000' })
+				const inputs = new MockActionInputs({ token: 'mock-token', dryRun: true })
+				const safeInputs = inputs.safeInputs()
+				expect(safeInputs).toEqual({ dryRun: true })
 			})
 		})
 	})

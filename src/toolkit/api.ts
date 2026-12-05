@@ -56,18 +56,16 @@ export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError
  * If the environment is set to 'test', the function will skip live GitHub API authentication and return a mock Octokit client.
  *
  * @param token Optional GitHub token to use for authentication. If not provided, it will be read from the action inputs.
- * @param failOnError Whether to throw an error if authentication fails. Defaults to false.
  * @returns A promise that resolves to an authenticated Octokit client instance, or undefined if authentication fails.
  */
-export async function getAuth(token?: string, failOnError = false): Promise<OctokitClient | undefined> {
+export async function getAuth(token?: string): Promise<OctokitClient | undefined> {
 	if (!token?.trim()) {
-		const noTokenMsg = 'GitHub token is empty or missing.'
-		if (failOnError) throw new Error(noTokenMsg)
+		const noTokenMsg = 'GitHub token is empty or missing ⚠️'
 		if (token !== undefined) core.warning(noTokenMsg)
 		return undefined
 	}
 	const octokit: OctokitClient = github.getOctokit(token)
-	const isAuthenticated = await isOctokitAuthenticated(octokit, failOnError)
+	const isAuthenticated = await isOctokitAuthenticated(octokit, true)
 	if (!isAuthenticated) return undefined
 	return octokit
 }

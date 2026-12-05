@@ -51,7 +51,6 @@ If you are new, there's also a simpler introduction in the
 │   └── index.md
 ├── .licenses/
 │   └── npm/
-├── .typedoc copy/
 ├── badges/
 │   ├── coverage.svg
 │   └── documentation.svg
@@ -60,8 +59,8 @@ If you are new, there's also a simpler introduction in the
 │   ├── index.js.map
 │   └── licenses.txt
 ├── docs/
+│   ├── 0-index/
 │   ├── action/
-│   ├── index-file/
 │   ├── main/
 │   ├── toolkit/
 │   ├── utils/
@@ -74,14 +73,11 @@ If you are new, there's also a simpler introduction in the
 │   ├── superlinter.example*
 │   └── test.example*
 ├── src/
-│   ├── _assets/
-│   ├── _islands/
-│   ├── module/
-│   ├── source/
 │   ├── toolkit/
 │   ├── action.ts
 │   ├── index.ts
 │   ├── main.ts
+│   ├── README.md
 │   └── utils.ts
 ├── .checkov.yml
 ├── .editorconfig
@@ -115,6 +111,7 @@ If you are new, there's also a simpler introduction in the
 ├── tsconfig.test.json
 ├── typedoc.action.json
 ├── typedoc.json
+├── typedoc.local.json
 └── typedoc.site.json
 ```
 

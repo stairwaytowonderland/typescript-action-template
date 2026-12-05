@@ -85,17 +85,13 @@ describe('Octokit/API', () => {
 		})
 
 		test('should fail if token is missing', async () => {
-			const result = await getAuth('', false)
+			const result = await getAuth('')
 			expect(result).toBeUndefined()
-		})
-
-		test('throws error if token is missing and failOnError is true', async () => {
-			await expect(getAuth('', true)).rejects.toThrow('GitHub token is empty or missing.')
 		})
 
 		test('does not warn if token is undefined', async () => {
 			const coreWarningSpy = jest.spyOn(core, 'warning').mockImplementation(() => {})
-			const result = await getAuth(undefined, false)
+			const result = await getAuth(undefined)
 			expect(coreWarningSpy).not.toHaveBeenCalled()
 			expect(result).toBeUndefined()
 		})
@@ -105,7 +101,7 @@ describe('Octokit/API', () => {
 				status: 403,
 				data: { rate: { limit: 0 } }, // Forces isOctokitAuthenticated to evaluate to false
 			})
-			const result = await getAuth(mockToken as string, false)
+			const result = await getAuth(mockToken as string)
 			expect(result).toBeUndefined()
 		})
 	})

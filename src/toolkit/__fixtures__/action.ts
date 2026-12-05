@@ -1,7 +1,5 @@
 import { ActionInputs } from '../action.js'
 
-export class Inputs extends ActionInputs {
-	constructor(inputs?: Record<string, unknown>, sensitiveKeys?: string[]) {
-		super(inputs, sensitiveKeys)
-	}
+export class MockActionInputs extends ActionInputs {
+	static override DEFAULT_SENSITIVE_KEYS: string[] = ['token']
 }
