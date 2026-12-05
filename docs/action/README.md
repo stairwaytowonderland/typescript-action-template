@@ -22,7 +22,7 @@ Contains the main logic for the GitHub Action
 | Function | Description |
 | ------ | ------ |
 | [main](functions/main.md) | Waits for the specified number of milliseconds as defined in the action's inputs. |
-| [delay](functions/delay.md) | Waits for a number of milliseconds. |
+| [wait](functions/wait.md) | Waits for a number of milliseconds. |
 
 ## References
 

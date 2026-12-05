@@ -7,7 +7,7 @@
 # Function: run()
 
 ```ts
-function run(): Promise<void>;
+function run(): Promise<string | undefined>;
 ```
 
 Defined in: [src/main.ts:33](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/main.ts#L33)
@@ -18,6 +18,6 @@ Gathers inputs and invokes the run function.
 
 ## Returns
 
-`Promise`\<`void`\>
+`Promise`\<`string` \| `undefined`\>
 
 Resolves when the action is complete.

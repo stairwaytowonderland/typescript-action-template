@@ -53,6 +53,22 @@ Constructs an instance of the ActionInputs class with the provided raw inputs.
 
 ## Properties
 
+### token
+
+```ts
+token: string;
+```
+
+Defined in: [src/action.ts:29](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L29)
+
+The GitHub token for authentication.
+
+#### Overrides
+
+[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`token`](../../toolkit/classes/ActionInputs.md#token)
+
+***
+
 ### dryRun
 
 ```ts
@@ -78,22 +94,6 @@ milliseconds: number;
 Defined in: [src/action.ts:41](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L41)
 
 The number of milliseconds to wait as a string input.
-
-***
-
-### token?
-
-```ts
-token?: string;
-```
-
-Defined in: [src/toolkit/action.ts:62](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L62)
-
-The GitHub token for authentication.
-
-#### Inherited from
-
-[`ActionInputs`](../../toolkit/classes/ActionInputs.md).[`token`](../../toolkit/classes/ActionInputs.md#token)
 
 ***
 

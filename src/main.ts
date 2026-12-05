@@ -30,12 +30,13 @@ export function getInputs() {
  *
  * @returns Resolves when the action is complete.
  */
-export const run = async (): Promise<void> => {
+export const run = async (): Promise<string | undefined> => {
+	let result
 	try {
 		core.debug('Starting your GitHub action...')
 		const inputs = getInputs()
 		const action = new Action(context, inputs)
-		await action.run()
+		result = await action.run()
 
 		core.debug('Your GitHub action completed successfully!')
 	} catch (error) {
@@ -46,13 +47,15 @@ export const run = async (): Promise<void> => {
 			core.setFailed(String(error))
 		}
 
-		core.debug('Your GitHub action failed.')
-
 		// Set the exit code to indicate a command failure
 		process.exitCode = 1
+
+		core.debug('Your GitHub action failed.')
 	} finally {
 		core.debug(`Action run has finished (${process.exitCode ?? 0}).`)
 	}
+
+	return result
 }
 
 // Export the run function as the default export for external usage

@@ -40187,6 +40187,12 @@ var ExitCode;
  */
 function getInput(name, options) {
     const val = process.env[`INPUT_${name.replace(/ /g, '_').toUpperCase()}`] || '';
+    if (options && options.required && !val) {
+        throw new Error(`Input required and not supplied: ${name}`);
+    }
+    if (options && options.trimWhitespace === false) {
+        return val;
+    }
     return val.trim();
 }
 /**
@@ -40202,7 +40208,7 @@ function getInput(name, options) {
 function getBooleanInput(name, options) {
     const trueValue = ['true', 'True', 'TRUE'];
     const falseValue = ['false', 'False', 'FALSE'];
-    const val = getInput(name);
+    const val = getInput(name, options);
     if (trueValue.includes(val))
         return true;
     if (falseValue.includes(val))
@@ -74166,7 +74172,7 @@ class Inputs extends ActionInputs {
     // * STEP 1a: Define sensitive inputs (if applicable)
     // ------------------------------------------------------------
     // Uncomment the following if using a 'token' input
-    // token: string = core.getInput('github-token', { required: true })
+    token = getInput('github-token', { required: true });
     // ------------------------------------------------------------
     // * STEP 1b: Override default action inputs
     // ------------------------------------------------------------
@@ -74198,7 +74204,7 @@ octokit) => {
         ...action,
     };
     debug(`Waiting ${actionInfo.milliseconds} milliseconds ...`);
-    const result = await delay(actionInfo.milliseconds);
+    const result = await wait(actionInfo.milliseconds);
     debug(`Result after waiting: ${result}`);
     setOutput('time', new Date().toTimeString());
     return result;
@@ -74210,7 +74216,8 @@ octokit) => {
  * @param milliseconds The number of milliseconds to wait.
  * @returns Resolves with 'done!' after the wait is over.
  */
-async function delay(milliseconds) {
+async function wait(milliseconds) {
+    // milliseconds = 'foo' as unknown as number
     return (await sleep(milliseconds, 'done!').then((msg) => msg));
 }
 // * STEP 5: Define the main action class
@@ -74300,11 +74307,12 @@ function getInputs() {
  * @returns Resolves when the action is complete.
  */
 const run = async () => {
+    let result;
     try {
         debug('Starting your GitHub action...');
         const inputs = getInputs();
         const action = new Action(context, inputs);
-        await action.run();
+        result = await action.run();
         debug('Your GitHub action completed successfully!');
     }
     catch (error) {
@@ -74315,13 +74323,14 @@ const run = async () => {
         else {
             setFailed(String(error));
         }
-        debug('Your GitHub action failed.');
         // Set the exit code to indicate a command failure
         process.exitCode = 1;
+        debug('Your GitHub action failed.');
     }
     finally {
         debug(`Action run has finished (${process.exitCode ?? 0}).`);
     }
+    return result;
 };
 
 /**

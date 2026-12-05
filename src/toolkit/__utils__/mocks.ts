@@ -47,7 +47,7 @@ export function mockOctokit(): OctokitClient {
  * @returns void, as this function only sets up the mock implementation.
  */
 export function mockGetInput(mocks: Record<string, string | undefined>): void {
-	;(core.getInput as jest.Mock).mockImplementation((key: unknown) => mocks[key as string])
+	;(core.getInput as jest.Mock).mockClear().mockImplementation((key: unknown) => mocks[key as string])
 }
 
 /**
@@ -57,7 +57,7 @@ export function mockGetInput(mocks: Record<string, string | undefined>): void {
  * @returns void, as this function only sets up the mock implementation.
  */
 export function mockGetBooleanInput(mocks: Record<string, boolean>): void {
-	;(core.getBooleanInput as jest.Mock).mockImplementation((key: unknown) => mocks[key as string] ?? false)
+	;(core.getBooleanInput as jest.Mock).mockClear().mockImplementation((key: unknown) => mocks[key as string] ?? false)
 }
 
 /**

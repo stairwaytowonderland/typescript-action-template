@@ -26,7 +26,7 @@ export class Inputs extends ActionInputs {
 	// * STEP 1a: Define sensitive inputs (if applicable)
 	// ------------------------------------------------------------
 	// Uncomment the following if using a 'token' input
-	// token: string = core.getInput('github-token', { required: true })
+	token: string = core.getInput('github-token', { required: true })
 	// ------------------------------------------------------------
 
 	// * STEP 1b: Override default action inputs
@@ -67,7 +67,7 @@ export const main = async (
 
 	core.debug(`Waiting ${actionInfo.milliseconds} milliseconds ...`)
 
-	const result = await delay(actionInfo.milliseconds)
+	const result = await wait(actionInfo.milliseconds)
 
 	core.debug(`Result after waiting: ${result}`)
 
@@ -84,7 +84,8 @@ export const main = async (
  * @param milliseconds The number of milliseconds to wait.
  * @returns Resolves with 'done!' after the wait is over.
  */
-export async function delay(milliseconds: number): Promise<string> {
+export async function wait(milliseconds: number): Promise<string> {
+	// milliseconds = 'foo' as unknown as number
 	return (await sleep(milliseconds, 'done!').then((msg) => msg)) as string
 }
 

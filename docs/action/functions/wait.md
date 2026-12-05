@@ -2,12 +2,12 @@
 
 ***
 
-[typescript-action-template](../../README.md) / [action](../README.md) / delay
+[typescript-action-template](../../README.md) / [action](../README.md) / wait
 
-# Function: delay()
+# Function: wait()
 
 ```ts
-function delay(milliseconds): Promise<string>;
+function wait(milliseconds): Promise<string>;
 ```
 
 Defined in: [src/action.ts:87](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L87)

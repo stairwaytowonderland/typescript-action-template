@@ -11,6 +11,7 @@ import { jest } from '@jest/globals'
 // Import mocked core and GitHub modules from fixtures
 import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
+import { wait } from '../__fixtures__/action.js'
 
 // Import utility functions for mocking inputs and capturing outputs during tests
 import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
@@ -39,7 +40,7 @@ jest.unstable_mockModule('#toolkit', () => ({
  * This ensures that the mocks are used in place of any actual dependencies.
  */
 
-const { Action, Inputs } = await import('../src/action.js')
+const { Action, Inputs, main } = await import('../src/action.js')
 
 describe('Action Logic', () => {
 	let inputs: Record<string, string>
@@ -47,9 +48,6 @@ describe('Action Logic', () => {
 	beforeEach(() => {
 		// Define the default inputs for the test
 		inputs = {
-			// * Uncomment the following if using a 'token' input
-			/* token: 'mock-token', */
-
 			// Additional inputs ...
 			dryRun: 'false',
 			milliseconds: '500',
@@ -64,6 +62,28 @@ describe('Action Logic', () => {
 		jest.clearAllMocks()
 		// Restore any mocks or spies that were set up during the tests
 		jest.restoreAllMocks()
+	})
+
+	describe('Wait Function', () => {
+		beforeEach(() => {
+			wait.mockImplementation(() => Promise.resolve('done!'))
+		})
+
+		test('should call wait with the correct milliseconds', async () => {
+			const ms = 500
+			const result = await wait(ms)
+			expect(wait).toHaveBeenCalledWith(ms)
+			expect(result).toBe('done!')
+		})
+
+		test('should fail if milliseconds is not a number', async () => {
+			mockGetInput({ milliseconds: 'not-a-number' })
+
+			const action = new Action(github.context as GitHubContext, new Inputs())
+
+			// expect(core.setFailed).toHaveBeenNthCalledWith(1, error.message)
+			await expect(main(action)).rejects.toThrow('milliseconds is not a number')
+		})
 	})
 
 	describe('Action', () => {
@@ -82,7 +102,6 @@ describe('Action Logic', () => {
 		test('run logs result and sets time output', async () => {
 			jest.useFakeTimers()
 			mockGetInput({
-				'github-token': inputs.token,
 				milliseconds: inputs.milliseconds,
 			})
 			const action = new Action(github.context as GitHubContext, new Inputs())
