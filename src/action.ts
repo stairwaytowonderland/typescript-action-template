@@ -26,7 +26,7 @@ export class Inputs extends ActionInputs {
 	// * STEP 1a: Define sensitive inputs (if applicable)
 	// ------------------------------------------------------------
 	// Uncomment the following if using a 'token' input
-	token: string = core.getInput('github-token', { required: true })
+	// token: string = core.getInput('github-token', { required: true })
 	// ------------------------------------------------------------
 
 	// * STEP 1b: Override default action inputs

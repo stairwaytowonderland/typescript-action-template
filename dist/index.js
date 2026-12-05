@@ -40187,12 +40187,6 @@ var ExitCode;
  */
 function getInput(name, options) {
     const val = process.env[`INPUT_${name.replace(/ /g, '_').toUpperCase()}`] || '';
-    if (options && options.required && !val) {
-        throw new Error(`Input required and not supplied: ${name}`);
-    }
-    if (options && options.trimWhitespace === false) {
-        return val;
-    }
     return val.trim();
 }
 /**
@@ -40208,7 +40202,7 @@ function getInput(name, options) {
 function getBooleanInput(name, options) {
     const trueValue = ['true', 'True', 'TRUE'];
     const falseValue = ['false', 'False', 'FALSE'];
-    const val = getInput(name, options);
+    const val = getInput(name);
     if (trueValue.includes(val))
         return true;
     if (falseValue.includes(val))
@@ -74172,7 +74166,7 @@ class Inputs extends ActionInputs {
     // * STEP 1a: Define sensitive inputs (if applicable)
     // ------------------------------------------------------------
     // Uncomment the following if using a 'token' input
-    token = getInput('github-token', { required: true });
+    // token: string = core.getInput('github-token', { required: true })
     // ------------------------------------------------------------
     // * STEP 1b: Override default action inputs
     // ------------------------------------------------------------
