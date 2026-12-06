@@ -28,16 +28,11 @@ export const actionRunMock = {
 	// Use `default: class Action` if you want to mock the Action class
 	// as a default export instead of a named export.
 	Action: class {
-		async run(): Promise<string> {
-			return actionMock() as Promise<string>
-		}
+		run = async () => actionMock()
 	},
 	Inputs: class {
-		constructor() {}
-		safeInputs() {}
-		toString() {
-			return JSON.stringify({})
-		}
+		safeInputs = () => {}
+		toString = () => JSON.stringify({})
 	},
 }
 

@@ -10,7 +10,7 @@
 function sleep(ms, msg?): Promise<string | void | undefined>;
 ```
 
-Defined in: [src/utils.ts:17](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/utils.ts#L17)
+Defined in: [src/utils.ts:16](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/utils.ts#L16)
 
 Sleeps for the specified number of milliseconds.
 

@@ -10,7 +10,7 @@
 function isOctokitAuthenticated(octokit, failOnError?): Promise<boolean>;
 ```
 
-Defined in: [src/toolkit/api.ts:35](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L35)
+Defined in: [src/toolkit/api.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L26)
 
 Checks if the provided Octokit client is authenticated for the given repository action.
 

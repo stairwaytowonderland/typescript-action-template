@@ -14,7 +14,7 @@ Provides helper functions and types to interact with the GitHub API.
 
 ### SearchItem
 
-Defined in: [src/toolkit/api.ts:101](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L101)
+Defined in: [src/toolkit/api.ts:92](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L92)
 
 Represents a single search result item from the GitHub API.
 
@@ -22,25 +22,13 @@ Represents a single search result item from the GitHub API.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="created_at"></a> `created_at` | `Date` | The date and time when the issue or pull request was created. | [src/toolkit/api.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L118) |
-| <a id="html_url"></a> `html_url` | `string` | The URL of the issue or pull request on GitHub. | [src/toolkit/api.ts:114](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L114) |
-| <a id="labels"></a> `labels` | \{ `name`: `string`; \}[] | The labels associated with the issue or pull request. | [src/toolkit/api.ts:107](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L107) |
-| <a id="node_id"></a> `node_id` | `string` | The unique node ID of the search result item. | [src/toolkit/api.ts:103](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L103) |
-| <a id="number"></a> `number` | `number` | The issue or pull request number. | [src/toolkit/api.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L105) |
-| <a id="repository_url"></a> `repository_url` | `string` | The URL of the repository containing the issue or pull request. | [src/toolkit/api.ts:116](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L116) |
-| <a id="title"></a> `title` | `string` | The title of the issue or pull request. | [src/toolkit/api.ts:112](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L112) |
-
-## Type Aliases
-
-### OctokitClient
-
-```ts
-type OctokitClient = ReturnType<typeof github.getOctokit>;
-```
-
-Defined in: [src/toolkit/api.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L21)
-
-Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
+| <a id="created_at"></a> `created_at` | `Date` | The date and time when the issue or pull request was created. | [src/toolkit/api.ts:109](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L109) |
+| <a id="html_url"></a> `html_url` | `string` | The URL of the issue or pull request on GitHub. | [src/toolkit/api.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L105) |
+| <a id="labels"></a> `labels` | \{ `name`: `string`; \}[] | The labels associated with the issue or pull request. | [src/toolkit/api.ts:98](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L98) |
+| <a id="node_id"></a> `node_id` | `string` | The unique node ID of the search result item. | [src/toolkit/api.ts:94](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L94) |
+| <a id="number"></a> `number` | `number` | The issue or pull request number. | [src/toolkit/api.ts:96](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L96) |
+| <a id="repository_url"></a> `repository_url` | `string` | The URL of the repository containing the issue or pull request. | [src/toolkit/api.ts:107](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L107) |
+| <a id="title"></a> `title` | `string` | The title of the issue or pull request. | [src/toolkit/api.ts:103](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L103) |
 
 ## Functions
 
@@ -54,7 +42,7 @@ function getAuth(token?): Promise<
 | undefined>;
 ```
 
-Defined in: [src/toolkit/api.ts:61](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L61)
+Defined in: [src/toolkit/api.ts:52](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L52)
 
 Retrieves an authenticated Octokit client using the provided GitHub token or the token from the action inputs.
 
@@ -91,7 +79,7 @@ function getIssueFromContext(context?):
   | undefined;
 ```
 
-Defined in: [src/toolkit/api.ts:83](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L83)
+Defined in: [src/toolkit/api.ts:74](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L74)
 
 Get the issue object from the GitHub context payload.
 
@@ -128,7 +116,7 @@ function getPrFromContext(context?):
   | undefined;
 ```
 
-Defined in: [src/toolkit/api.ts:91](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L91)
+Defined in: [src/toolkit/api.ts:82](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L82)
 
 Get the pull request object from the GitHub context payload.
 
@@ -158,7 +146,7 @@ The pull request object from the GitHub context payload, or undefined if not pre
 function isOctokitAuthenticated(octokit, failOnError?): Promise<boolean>;
 ```
 
-Defined in: [src/toolkit/api.ts:35](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L35)
+Defined in: [src/toolkit/api.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L26)
 
 Checks if the provided Octokit client is authenticated for the given repository action.
 
@@ -187,7 +175,7 @@ Error if authentication fails and `failOnError` is set to true.
 function searchIssuesAndPullRequests(query, octokit): Promise<SearchItem[]>;
 ```
 
-Defined in: [src/toolkit/api.ts:131](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L131)
+Defined in: [src/toolkit/api.ts:123](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L123)
 
 Searches for issues and pull requests based on the provided query using the GitHub REST API.
 Returns a list of search result items matching the query.
@@ -205,6 +193,6 @@ Returns a list of search result items matching the query.
 
 A promise that resolves to an array of search result items matching the query.
 
-#### See
+#### Remarks
 
-https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-issues-and-pull-requests
+**See also:**  https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-issues-and-pull-requests

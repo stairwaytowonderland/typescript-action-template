@@ -6,7 +6,7 @@
 
 # Interface: ActionConfig
 
-Defined in: [src/toolkit/action.ts:44](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L44)
+Defined in: [src/toolkit/action.ts:39](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L39)
 
 Represents the base configuration for a GitHub Actions run.
 
@@ -22,7 +22,7 @@ Represents the base configuration for a GitHub Actions run.
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L26)
+Defined in: [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21)
 
 Indicates if the action should run in dry-run mode.
 
@@ -38,21 +38,13 @@ Indicates if the action should run in dry-run mode.
 context: Context;
 ```
 
-Defined in: [src/toolkit/action.ts:46](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L46)
+Defined in: [src/toolkit/action.ts:45](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L45)
 
 The GitHub context object.
 
-***
+#### See
 
-### actor
-
-```ts
-actor: string;
-```
-
-Defined in: [src/toolkit/action.ts:48](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L48)
-
-The actor (user) who triggered the GitHub Action.
+[GitHubContext](../type-aliases/GitHubContext.md)
 
 ***
 
@@ -62,6 +54,22 @@ The actor (user) who triggered the GitHub Action.
 repo: SimpleRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:50](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L50)
+Defined in: [src/toolkit/action.ts:51](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L51)
 
 The repository associated with the GitHub Action.
+
+#### See
+
+[SimpleRepository](SimpleRepository.md)
+
+***
+
+### actor
+
+```ts
+actor: string;
+```
+
+Defined in: [src/toolkit/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L53)
+
+The actor (user) who triggered the GitHub Action.

@@ -76,7 +76,7 @@ describe('Main Entry', () => {
 		jest.resetAllMocks()
 	})
 
-	test('Sets correct output if action succeeds', async () => {
+	test('should set correct output if action succeeds', async () => {
 		await run()
 
 		// Verify the time output was set.
@@ -90,13 +90,34 @@ describe('Main Entry', () => {
 		)
 	})
 
-	test('Sets a failed status if error occurs', async () => {
+	test('should set a failed status if error occurs', async () => {
 		const error = new Error('milliseconds is not a number')
 		action.mockClear().mockRejectedValueOnce(error)
 
 		await run()
 
 		expect(core.setFailed).toHaveBeenNthCalledWith(1, error.message)
+	})
+
+	describe('Wait Function', () => {
+		beforeEach(() => {
+			action.wait.mockImplementation(() => Promise.resolve('done!'))
+		})
+
+		test('should call wait with the correct milliseconds', async () => {
+			const ms = 500
+			const result = await action.wait(ms)
+			expect(action.wait).toHaveBeenCalledWith(ms)
+			expect(result).toBe('done!')
+		})
+
+		test('should fail if milliseconds is not a number', async () => {
+			inputs.milliseconds = 'not-a-number'
+
+			await run()
+
+			expect(core.setFailed).toHaveBeenNthCalledWith(1, 'milliseconds is not a number')
+		})
 	})
 
 	describe('Error Handling', () => {

@@ -2,7 +2,6 @@
  * Utility functions for the GitHub Action.
  *
  * @packageDocumentation
- * @module
  * @category Utilities
  */
 

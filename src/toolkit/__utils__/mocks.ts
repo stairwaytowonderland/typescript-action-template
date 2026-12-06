@@ -2,7 +2,9 @@ import { jest } from '@jest/globals'
 
 import * as github from '../__fixtures__/github.js'
 import * as core from '../__fixtures__/core.js'
-import { getAuth, type OctokitClient } from '../api.js'
+
+import type { OctokitClient } from '../types.js'
+import { getAuth } from '../api.js'
 
 /**
  * Jest mock function for testing purposes.

@@ -6,19 +6,24 @@
 
 # Interface: SimpleRepository
 
-Defined in: [src/toolkit/action.ts:230](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L230)
+Defined in: [src/toolkit/action.ts:202](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L202)
 
 Represents basic information about a GitHub repository.
 
 Extends the Partial type to allow optional repository properties.
 
-**References**
+## Remarks
+
+**See also:**
+- [GitHubContext](../type-aliases/GitHubContext.md)
+
+**More information:**
 - https://www.typescriptlang.org/docs/handbook/utility-types.html#partialtype
 - https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html#mapped-types
 
 ## Extends
 
-- `Partial`\<[`GitHubContext`](../type-aliases/GitHubContext.md)\[`"repo"`\]\>
+- [`GitHubRepo`](../type-aliases/GitHubRepo.md)
 
 ## Properties
 
@@ -32,7 +37,7 @@ Defined in: node\_modules/@actions/github/lib/context.d.ts:30
 
 #### Inherited from
 
-`Partial.owner`
+`GitHubRepo.owner`
 
 ***
 
@@ -46,7 +51,7 @@ Defined in: node\_modules/@actions/github/lib/context.d.ts:31
 
 #### Inherited from
 
-`Partial.repo`
+`GitHubRepo.repo`
 
 ***
 
@@ -56,6 +61,6 @@ Defined in: node\_modules/@actions/github/lib/context.d.ts:31
 fullName?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:232](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L232)
+Defined in: [src/toolkit/action.ts:204](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L204)
 
 The full repository name in the format "owner/repo".

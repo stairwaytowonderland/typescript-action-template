@@ -6,7 +6,7 @@
 
 # Class: Action
 
-Defined in: [src/action.ts:112](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L112)
+Defined in: [src/action.ts:169](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L169)
 
 Main action class for the GitHub Action.
 
@@ -24,12 +24,12 @@ Provides the main configuration and execution logic for the GitHub Action.
 ```ts
 new Action(
    context, 
-   inputs, 
+   inputs?, 
    dryRun?
 ): Action;
 ```
 
-Defined in: [src/action.ts:146](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L146)
+Defined in: [src/action.ts:211](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L211)
 
 Creates a new instance of the Action class.
 
@@ -38,7 +38,7 @@ Creates a new instance of the Action class.
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `context` | `Context` | The GitHub context object. |
-| `inputs` | [`Inputs`](Inputs.md) | Optional action inputs. |
+| `inputs?` | [`Inputs`](Inputs.md) | Optional action inputs. |
 | `dryRun?` | `boolean` | Optional flag indicating if the action should run in dry-run mode. |
 
 #### Returns
@@ -53,7 +53,7 @@ Creates a new instance of the Action class.
 context: Context;
 ```
 
-Defined in: [src/action.ts:114](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L114)
+Defined in: [src/action.ts:171](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L171)
 
 The GitHub context object.
 
@@ -63,13 +63,13 @@ The GitHub context object.
 
 ***
 
-### inputs
+### inputs?
 
 ```ts
-inputs: Inputs;
+inputs?: Inputs;
 ```
 
-Defined in: [src/action.ts:116](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L116)
+Defined in: [src/action.ts:173](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L173)
 
 The action inputs provided to the GitHub Action.
 
@@ -81,7 +81,7 @@ The action inputs provided to the GitHub Action.
 dryRun: boolean = false;
 ```
 
-Defined in: [src/action.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L118)
+Defined in: [src/action.ts:175](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L175)
 
 Indicates if the action should run in dry-run mode.
 
@@ -99,7 +99,7 @@ Indicates if the action should run in dry-run mode.
 get actor(): string;
 ```
 
-Defined in: [src/action.ts:156](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L156)
+Defined in: [src/action.ts:221](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L221)
 
 Returns the actor (user) who triggered the GitHub Action.
 
@@ -123,7 +123,7 @@ The actor (user) who triggered the GitHub Action.
 get repo(): SimpleRepository;
 ```
 
-Defined in: [src/action.ts:163](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L163)
+Defined in: [src/action.ts:228](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L228)
 
 Returns the repository associated with the GitHub Action.
 
@@ -132,6 +132,10 @@ Returns the repository associated with the GitHub Action.
 [`SimpleRepository`](../../toolkit/interfaces/SimpleRepository.md)
 
 The repository associated with the GitHub Action.
+
+#### See
+
+[SimpleRepository](../../toolkit/interfaces/SimpleRepository.md)
 
 #### Implementation of
 
@@ -142,10 +146,10 @@ The repository associated with the GitHub Action.
 ### run()
 
 ```ts
-run(): Promise<string>;
+run(): Promise<string | void>;
 ```
 
-Defined in: [src/action.ts:127](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L127)
+Defined in: [src/action.ts:184](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L184)
 
 Executes the main logic of the GitHub Action.
 
@@ -153,7 +157,7 @@ Runs the main function of the action with the current configuration.
 
 #### Returns
 
-`Promise`\<`string`\>
+`Promise`\<`string` \| `void`\>
 
 A promise that resolves when the action has completed its run.
 

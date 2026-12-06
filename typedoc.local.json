@@ -8,6 +8,8 @@
 	"sortEntryPoints": false,
 	"tsconfig": "tsconfig.json",
 	"readme": "docs/.index.md",
+	"validation": { "notDocumented": true },
+	"excludeNotDocumented": false,
 
 	"plugin": ["@clean-jsdoc-theme/typedoc"],
 	"outputs": [{ "name": "clean-jsdoc-theme", "path": "docs-site" }],

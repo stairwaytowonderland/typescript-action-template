@@ -11,13 +11,13 @@ import { jest } from '@jest/globals'
 // Import mocked core and GitHub modules from fixtures
 import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
-import { wait } from '../__fixtures__/action.js'
 
 // Import utility functions for mocking inputs and capturing outputs during tests
 import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
 
 // Type-only imports are safe at the top
-import type { GitHubContext } from '#toolkit'
+import type { ActionInfo } from '../src/action.js'
+import type { GitHubContext, OctokitClient } from '#toolkit'
 
 /*
  * 1. Mocks should be declared before the module being tested is imported.
@@ -64,29 +64,78 @@ describe('Action Logic', () => {
 		jest.restoreAllMocks()
 	})
 
-	describe('Wait Function', () => {
-		beforeEach(() => {
-			wait.mockImplementation(() => Promise.resolve('done!'))
-		})
-
-		test('should call wait with the correct milliseconds', async () => {
-			const ms = 500
-			const result = await wait(ms)
-			expect(wait).toHaveBeenCalledWith(ms)
-			expect(result).toBe('done!')
-		})
-
-		test('should fail if milliseconds is not a number', async () => {
-			mockGetInput({ milliseconds: 'not-a-number' })
-
-			const action = new Action(github.context as GitHubContext, new Inputs())
-
-			// expect(core.setFailed).toHaveBeenNthCalledWith(1, error.message)
-			await expect(main(action)).rejects.toThrow('milliseconds is not a number')
-		})
-	})
-
 	describe('Action', () => {
+		describe('Octokit Integration', () => {
+			test('should record issue count when octokit is provided', async () => {
+				mockGetInput({
+					'github-token': 'mock-token',
+					milliseconds: '0',
+				})
+
+				const action = new Action(github.context as GitHubContext, new Inputs())
+				const summary = {
+					actor: action.actor,
+					dryRun: action.dryRun,
+					milliseconds: action.inputs?.milliseconds,
+				} as ActionInfo // Parameters<typeof main>[1]
+
+				const paginate = jest
+					.fn<(...args: unknown[]) => Promise<Array<{ id: number }> | undefined>>()
+					.mockResolvedValue([{ id: 1 }, { id: 2 }])
+
+				const octokit = {
+					rest: {
+						issues: {
+							listForRepo: {},
+						},
+					},
+					paginate,
+				} as unknown as OctokitClient // Parameters<typeof main>[2]
+
+				const result = await main(action, summary, octokit)
+
+				expect(octokit?.paginate).toHaveBeenCalledWith(octokit?.rest.issues.listForRepo, {
+					owner: github.context.repo.owner,
+					repo: github.context.repo.repo,
+				})
+				expect(summary.issues).toBe(2)
+				expect(core.summary.addRaw).toHaveBeenCalledWith('\n**Found:** 2 *issue(s)* in the repository.\n')
+				expect(result).toBe('done!')
+			})
+
+			test('should fall back to zero issues when octokit pagination returns undefined', async () => {
+				mockGetInput({
+					'github-token': 'mock-token',
+					milliseconds: '0',
+				})
+
+				const action = new Action(github.context as GitHubContext, new Inputs())
+				const summary = {
+					actor: action.actor,
+					dryRun: action.dryRun,
+					milliseconds: action.inputs?.milliseconds,
+				} as ActionInfo // Parameters<typeof main>[1]
+
+				const paginate = jest
+					.fn<(...args: unknown[]) => Promise<Array<{ id: number }> | undefined>>()
+					.mockResolvedValue(undefined)
+
+				const octokit = {
+					rest: {
+						issues: {
+							listForRepo: {},
+						},
+					},
+					paginate,
+				} as unknown as OctokitClient // Parameters<typeof main>[2]
+
+				await main(action, summary, octokit)
+
+				expect(summary.issues).toBe(0)
+				expect(core.summary.addRaw).not.toHaveBeenCalledWith('\n**Found:** 0 *issue(s)* in the repository.\n')
+			})
+		})
+
 		test('Action actor and repo getters return expected values', () => {
 			const action = new Action(github.context as GitHubContext, new Inputs())
 
@@ -99,7 +148,19 @@ describe('Action Logic', () => {
 			)
 		})
 
-		test('run logs result and sets time output', async () => {
+		test('should succeed if inputs is undefined', async () => {
+			const action = new Action(github.context as GitHubContext)
+			const result = await action.run()
+			expect(result).toBe('done!')
+		})
+
+		test('should correctly initialize dryRun as a parameter', async () => {
+			const action = new Action(github.context as GitHubContext, undefined, true)
+			expect(action.dryRun).toBe(true)
+			expect(action.inputs?.dryRun).toBe(undefined)
+		})
+
+		test('should log result and set time output', async () => {
 			jest.useFakeTimers()
 			mockGetInput({
 				milliseconds: inputs.milliseconds,
@@ -119,11 +180,13 @@ describe('Action Logic', () => {
 			expect(core.setOutput).toHaveBeenCalledWith('time', expect.stringMatching(/^\d{2}:\d{2}:\d{2}/))
 		})
 
-		test('run fails when getAuth returns undefined for an empty token', async () => {
+		test('should fail when getAuth returns undefined for an empty token', async () => {
 			mockGetAuth.mockResolvedValueOnce(undefined)
 
 			const action = new Action(github.context as GitHubContext, new Inputs())
-			action.inputs.token = ''
+			if (action.inputs) {
+				action.inputs.token = ''
+			}
 
 			const result = action.run()
 			await expect(result).rejects.toThrow('Failed to obtain an authenticated Octokit instance.')

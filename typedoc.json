@@ -3,6 +3,8 @@
 	"logLevel": "Info",
 	"readme": "none",
 	"out": "./docs",
+	"validation": { "notDocumented": true },
+	"excludeNotDocumented": false,
 	"disableSources": false,
 	"gitRevision": "main",
 	"enumMembersFormat": "table",

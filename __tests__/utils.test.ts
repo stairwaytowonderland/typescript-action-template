@@ -10,7 +10,7 @@ import { sleep } from '../src/utils.js'
 
 describe('Utilities', () => {
 	describe('sleep', () => {
-		test('resolves after the specified time', async () => {
+		test('should resolve after the specified time', async () => {
 			const input = parseInt('500', 10)
 			const start = new Date()
 			await sleep(input)
@@ -18,7 +18,7 @@ describe('Utilities', () => {
 			const delta = Math.abs(end.getTime() - start.getTime())
 			expect(delta).toBeGreaterThanOrEqual(input - 50)
 		})
-		test('rejects for invalid milliseconds', async () => {
+		test('should reject for invalid milliseconds', async () => {
 			const input = parseInt('foo', 10)
 			expect(isNaN(input)).toBe(true)
 			await expect(sleep(input)).rejects.toThrow('milliseconds is not a number')

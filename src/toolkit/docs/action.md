@@ -14,7 +14,7 @@ Provides types and classes to manage GitHub Action configuration and repository 
 
 ### `abstract` ActionInputs
 
-Defined in: [src/toolkit/action.ts:56](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L56)
+Defined in: [src/toolkit/action.ts:59](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L59)
 
 Represents the non-nullable action inputs for the GitHub Action.
 
@@ -38,7 +38,7 @@ The action input key-value pairs.
 new ActionInputs(inputs?, sensitiveKeys?): ActionInputs;
 ```
 
-Defined in: [src/toolkit/action.ts:84](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L84)
+Defined in: [src/toolkit/action.ts:87](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L87)
 
 Constructs an instance of the ActionInputs class with the provided raw inputs.
 
@@ -57,12 +57,26 @@ Constructs an instance of the ActionInputs class with the provided raw inputs.
 
 | Property | Modifier | Type | Default value | Description | Defined in |
 | ------ | ------ | ------ | ------ | ------ | ------ |
-| <a id="dryrun"></a> `dryRun` | `public` | `boolean` | `false` | Indicates if the action should run in dry-run mode. | [src/toolkit/action.ts:60](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L60) |
-| <a id="token"></a> `token?` | `public` | `string` | `undefined` | The GitHub token for authentication. | [src/toolkit/action.ts:62](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L62) |
-| <a id="default_sensitive_keys"></a> `DEFAULT_SENSITIVE_KEYS` | `static readonly` | `string`[] | `...` | The list of sensitive input keys that should be sanitized. | [src/toolkit/action.ts:70](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L70) |
-| <a id="safe_input_behavior"></a> `SAFE_INPUT_BEHAVIOR` | `static readonly` | `"merge"` \| `"override"` | `'merge'` | Defines the behavior for handling safe input keys. - 'merge': Merge the provided sensitive keys with the default ones. - 'override': (Not implemented) Override the default sensitive keys with the provided ones. | [src/toolkit/action.ts:77](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L77) |
+| <a id="dryrun"></a> `dryRun` | `public` | `boolean` | `false` | Indicates if the action should run in dry-run mode. | [src/toolkit/action.ts:63](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L63) |
+| <a id="token"></a> `token?` | `public` | `string` | `undefined` | The GitHub token for authentication. | [src/toolkit/action.ts:65](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L65) |
+| <a id="default_sensitive_keys"></a> `DEFAULT_SENSITIVE_KEYS` | `static readonly` | `string`[] | `...` | The list of sensitive input keys that should be sanitized. | [src/toolkit/action.ts:73](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L73) |
+| <a id="safe_input_behavior"></a> `SAFE_INPUT_BEHAVIOR` | `static readonly` | `"merge"` \| `"override"` | `'merge'` | Defines the behavior for handling safe input keys. - 'merge': Merge the provided sensitive keys with the default ones. - 'override': (Not implemented) Override the default sensitive keys with the provided ones. | [src/toolkit/action.ts:80](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L80) |
 
 #### Methods
+
+##### getSensitiveKeys()
+
+```ts
+getSensitiveKeys(): string[];
+```
+
+Defined in: [src/toolkit/action.ts:138](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L138)
+
+###### Returns
+
+`string`[]
+
+An array of sensitive input keys for this instance.
 
 ##### safeInputs()
 
@@ -70,7 +84,7 @@ Constructs an instance of the ActionInputs class with the provided raw inputs.
 safeInputs<K>(...keys): ReturnType<typeof safe>;
 ```
 
-Defined in: [src/toolkit/action.ts:102](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L102)
+Defined in: [src/toolkit/action.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L105)
 
 Returns the action inputs with the specified keys removed.
 
@@ -98,7 +112,7 @@ A new object with the specified keys removed.
 toString(): string;
 ```
 
-Defined in: [src/toolkit/action.ts:135](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L135)
+Defined in: [src/toolkit/action.ts:145](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L145)
 
 ###### Returns
 
@@ -112,7 +126,7 @@ A string representation of the action inputs with sensitive keys removed.
 static safe<K>(inputs?, ...keys): Omit<ActionInputs, K>;
 ```
 
-Defined in: [src/toolkit/action.ts:151](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L151)
+Defined in: [src/toolkit/action.ts:161](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L161)
 
 Filters out specified keys from the action inputs object.
 
@@ -147,7 +161,7 @@ const safeInputs = ActionInputs.safe(inputs, 'token', 'anotherKeyToRemove')
 
 ### ActionRepository
 
-Defined in: [src/toolkit/action.ts:238](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L238)
+Defined in: [src/toolkit/action.ts:210](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L210)
 
 Provides methods to parse and normalize repository information from various sources.
 
@@ -163,7 +177,7 @@ Provides methods to parse and normalize repository information from various sour
 new ActionRepository(): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:255](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L255)
+Defined in: [src/toolkit/action.ts:231](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L231)
 
 Initializes an ActionRepository instance with default values.
 
@@ -177,7 +191,7 @@ Initializes an ActionRepository instance with default values.
 new ActionRepository(name?, owner?): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:263](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L263)
+Defined in: [src/toolkit/action.ts:239](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L239)
 
 Initializes an ActionRepository instance with the specified repository name and owner.
 
@@ -198,7 +212,7 @@ Initializes an ActionRepository instance with the specified repository name and 
 new ActionRepository(repo): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:270](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L270)
+Defined in: [src/toolkit/action.ts:246](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L246)
 
 Initializes an ActionRepository instance from an existing SimpleRepository object.
 
@@ -216,8 +230,8 @@ Initializes an ActionRepository instance from an existing SimpleRepository objec
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="owner"></a> `owner?` | `string` | The repository owner. | [src/toolkit/action.ts:242](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L242) |
-| <a id="repo"></a> `repo?` | `string` | The repository name. | [src/toolkit/action.ts:240](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L240) |
+| <a id="owner"></a> `owner?` | `string` | The repository owner. | [src/toolkit/action.ts:214](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L214) |
+| <a id="repo"></a> `repo?` | `string` | The repository name. | [src/toolkit/action.ts:212](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L212) |
 
 #### Accessors
 
@@ -229,7 +243,7 @@ Initializes an ActionRepository instance from an existing SimpleRepository objec
 get fullName(): string | undefined;
 ```
 
-Defined in: [src/toolkit/action.ts:248](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L248)
+Defined in: [src/toolkit/action.ts:220](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L220)
 
 The full repository name in the format "owner/repo".
 Dynamically updates if the name or owner changes.
@@ -242,7 +256,7 @@ The full repository name in the format "owner/repo".
 
 ###### Implementation of
 
-[`SimpleRepository`](#simplerepository).[`fullName`](#fullname-1)
+[`SimpleRepository`](#simplerepository).[`fullName`](#fullname-2)
 
 #### Methods
 
@@ -252,7 +266,7 @@ The full repository name in the format "owner/repo".
 fromApiUrl(apiUrl): this;
 ```
 
-Defined in: [src/toolkit/action.ts:357](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L357)
+Defined in: [src/toolkit/action.ts:334](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L334)
 
 Parses the repository owner and name from a GitHub API URL and updates the instance accordingly.
 
@@ -266,9 +280,9 @@ Parses the repository owner and name from a GitHub API URL and updates the insta
 
 `this`
 
-###### See
+###### Remarks
 
-https://api.github.com/repos/owner/repo
+**See also:** https://api.github.com/repos/owner/repo
 
 ##### fromContextRepo()
 
@@ -276,7 +290,7 @@ https://api.github.com/repos/owner/repo
 fromContextRepo(context): this;
 ```
 
-Defined in: [src/toolkit/action.ts:373](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L373)
+Defined in: [src/toolkit/action.ts:350](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L350)
 
 Updates the repository owner and name based on the provided GitHub Actions context.
 
@@ -294,7 +308,7 @@ Updates the repository owner and name based on the provided GitHub Actions conte
 
 ### ActionConfig
 
-Defined in: [src/toolkit/action.ts:44](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L44)
+Defined in: [src/toolkit/action.ts:39](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L39)
 
 Represents the base configuration for a GitHub Actions run.
 
@@ -306,16 +320,16 @@ Represents the base configuration for a GitHub Actions run.
 
 | Property | Type | Description | Inherited from | Defined in |
 | ------ | ------ | ------ | ------ | ------ |
-| <a id="actor"></a> `actor` | `string` | The actor (user) who triggered the GitHub Action. | - | [src/toolkit/action.ts:48](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L48) |
-| <a id="context"></a> `context` | `Context` | The GitHub context object. | - | [src/toolkit/action.ts:46](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L46) |
-| <a id="dryrun-1"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [`DryRun`](#dryrun-3).[`dryRun`](#dryrun-4) | [src/toolkit/action.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L26) |
-| <a id="repo-1"></a> `repo` | [`SimpleRepository`](#simplerepository) | The repository associated with the GitHub Action. | - | [src/toolkit/action.ts:50](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L50) |
+| <a id="actor"></a> `actor` | `string` | The actor (user) who triggered the GitHub Action. | - | [src/toolkit/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L53) |
+| <a id="context"></a> `context` | `Context` | The GitHub context object. **See** [GitHubContext](types.md#githubcontext) | - | [src/toolkit/action.ts:45](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L45) |
+| <a id="dryrun-1"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [`DryRun`](#dryrun-3).[`dryRun`](#dryrun-4) | [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21) |
+| <a id="repo-1"></a> `repo` | [`SimpleRepository`](#simplerepository) | The repository associated with the GitHub Action. **See** [SimpleRepository](#simplerepository) | - | [src/toolkit/action.ts:51](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L51) |
 
 ***
 
 ### ActionRun
 
-Defined in: [src/toolkit/action.ts:32](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L32)
+Defined in: [src/toolkit/action.ts:27](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L27)
 
 Represents the configuration for a GitHub Action that includes a `run` method.
 
@@ -327,7 +341,7 @@ Represents the configuration for a GitHub Action that includes a `run` method.
 
 | Property | Type | Description | Inherited from | Defined in |
 | ------ | ------ | ------ | ------ | ------ |
-| <a id="dryrun-2"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [`DryRun`](#dryrun-3).[`dryRun`](#dryrun-4) | [src/toolkit/action.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L26) |
+| <a id="dryrun-2"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [`DryRun`](#dryrun-3).[`dryRun`](#dryrun-4) | [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21) |
 
 #### Methods
 
@@ -337,7 +351,7 @@ Represents the configuration for a GitHub Action that includes a `run` method.
 run(): Promise<unknown>;
 ```
 
-Defined in: [src/toolkit/action.ts:38](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L38)
+Defined in: [src/toolkit/action.ts:33](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L33)
 
 Executes the main logic of the GitHub Action.
 
@@ -351,7 +365,7 @@ A promise that resolves when the action has completed its run.
 
 ### DryRun
 
-Defined in: [src/toolkit/action.ts:24](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L24)
+Defined in: [src/toolkit/action.ts:19](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L19)
 
 Represents the dry-run configuration for a GitHub Action.
 
@@ -364,42 +378,70 @@ Represents the dry-run configuration for a GitHub Action.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="dryrun-4"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [src/toolkit/action.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L26) |
+| <a id="dryrun-4"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21) |
+
+***
+
+### FlatAction
+
+Defined in: [src/toolkit/action.ts:383](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L383)
+
+Represents a flattened view of the GitHub Action configuration and repository information.
+
+Combines the action configuration, repository information, and flattened object structure into a single type.
+
+Defined alongside [ActionConfig](#actionconfig) and [ActionRepository](#actionrepository) to avoid circular references.
+
+#### Remarks
+
+**See also:**
+- [FlatObject](types.md#flatobject)
+- [GitHubContext](types.md#githubcontext)
+- [DataOnlyAllRequired](types.md#dataonlyallrequired)
+
+#### Indexable
+
+```ts
+[key: string]: Primitive
+```
+
+#### Properties
+
+| Property | Type | Description | Defined in |
+| ------ | ------ | ------ | ------ |
+| <a id="actor-1"></a> `actor` | `string` | The actor (user) who triggered the GitHub Action. | [src/toolkit/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L53) |
+| <a id="dryrun-5"></a> `dryRun` | `boolean` | Indicates if the action should run in dry-run mode. | [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21) |
+| <a id="fullname-1"></a> `fullName` | `string` \| `undefined` | The full name of the repository (e.g., "owner/repo"). | [src/toolkit/action.ts:220](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L220) |
+| <a id="owner-1"></a> `owner` | `string` | The owner of the repository. | [src/toolkit/action.ts:214](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L214) |
+| <a id="repo-2"></a> `repo` | `string` | The name of the repository. | [src/toolkit/action.ts:212](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L212) |
 
 ***
 
 ### SimpleRepository
 
-Defined in: [src/toolkit/action.ts:230](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L230)
+Defined in: [src/toolkit/action.ts:202](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L202)
 
 Represents basic information about a GitHub repository.
 
 Extends the Partial type to allow optional repository properties.
 
-**References**
+#### Remarks
+
+**See also:**
+- [GitHubContext](types.md#githubcontext)
+
+**More information:**
 - https://www.typescriptlang.org/docs/handbook/utility-types.html#partialtype
 - https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html#mapped-types
 
 #### Extends
 
-- `Partial`\<[`GitHubContext`](#githubcontext)\[`"repo"`\]\>
+- [`GitHubRepo`](types.md#githubrepo)
 
 #### Properties
 
 | Property | Type | Description | Inherited from | Defined in |
 | ------ | ------ | ------ | ------ | ------ |
-| <a id="fullname-1"></a> `fullName?` | `string` | The full repository name in the format "owner/repo". | - | [src/toolkit/action.ts:232](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L232) |
-| <a id="owner-1"></a> `owner?` | `string` | - | `Partial.owner` | node\_modules/@actions/github/lib/context.d.ts:30 |
-| <a id="repo-2"></a> `repo?` | `string` | - | `Partial.repo` | node\_modules/@actions/github/lib/context.d.ts:31 |
-
-## Type Aliases
-
-### GitHubContext
-
-```ts
-type GitHubContext = typeof Context;
-```
-
-Defined in: [src/toolkit/action.ts:19](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L19)
-
-Represents the GitHub context object provided by the `@actions/github` library.
+| <a id="fullname-2"></a> `fullName?` | `string` | The full repository name in the format "owner/repo". | - | [src/toolkit/action.ts:204](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L204) |
+| <a id="owner-2"></a> `owner?` | `string` | - | `GitHubRepo.owner` | node\_modules/@actions/github/lib/context.d.ts:30 |
+| <a id="repo-3"></a> `repo?` | `string` | - | `GitHubRepo.repo` | node\_modules/@actions/github/lib/context.d.ts:31 |

@@ -16,10 +16,7 @@ import { mockOctokit } from './__utils__/mocks.js'
  * Import the source to be tested
  */
 
-// Import types
-import type { GitHubContext } from './action.js'
-import type { OctokitClient } from './api.js'
-// Import functions and classes
+import type { GitHubContext, OctokitClient } from './types.js'
 import {
 	getAuth,
 	isOctokitAuthenticated,

@@ -14,7 +14,7 @@ function getAuth(token?): Promise<
 | undefined>;
 ```
 
-Defined in: [src/toolkit/api.ts:61](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L61)
+Defined in: [src/toolkit/api.ts:52](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L52)
 
 Retrieves an authenticated Octokit client using the provided GitHub token or the token from the action inputs.
 

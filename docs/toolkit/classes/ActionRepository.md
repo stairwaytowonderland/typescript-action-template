@@ -6,7 +6,7 @@
 
 # Class: ActionRepository
 
-Defined in: [src/toolkit/action.ts:238](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L238)
+Defined in: [src/toolkit/action.ts:210](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L210)
 
 Provides methods to parse and normalize repository information from various sources.
 
@@ -22,7 +22,7 @@ Provides methods to parse and normalize repository information from various sour
 new ActionRepository(): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:255](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L255)
+Defined in: [src/toolkit/action.ts:231](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L231)
 
 Initializes an ActionRepository instance with default values.
 
@@ -36,7 +36,7 @@ Initializes an ActionRepository instance with default values.
 new ActionRepository(name?, owner?): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:263](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L263)
+Defined in: [src/toolkit/action.ts:239](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L239)
 
 Initializes an ActionRepository instance with the specified repository name and owner.
 
@@ -57,7 +57,7 @@ Initializes an ActionRepository instance with the specified repository name and 
 new ActionRepository(repo): ActionRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:270](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L270)
+Defined in: [src/toolkit/action.ts:246](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L246)
 
 Initializes an ActionRepository instance from an existing SimpleRepository object.
 
@@ -79,7 +79,7 @@ Initializes an ActionRepository instance from an existing SimpleRepository objec
 repo?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:240](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L240)
+Defined in: [src/toolkit/action.ts:212](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L212)
 
 The repository name.
 
@@ -95,7 +95,7 @@ The repository name.
 owner?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:242](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L242)
+Defined in: [src/toolkit/action.ts:214](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L214)
 
 The repository owner.
 
@@ -113,7 +113,7 @@ The repository owner.
 get fullName(): string | undefined;
 ```
 
-Defined in: [src/toolkit/action.ts:248](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L248)
+Defined in: [src/toolkit/action.ts:220](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L220)
 
 The full repository name in the format "owner/repo".
 Dynamically updates if the name or owner changes.
@@ -136,7 +136,7 @@ The full repository name in the format "owner/repo".
 fromApiUrl(apiUrl): this;
 ```
 
-Defined in: [src/toolkit/action.ts:357](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L357)
+Defined in: [src/toolkit/action.ts:334](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L334)
 
 Parses the repository owner and name from a GitHub API URL and updates the instance accordingly.
 
@@ -150,9 +150,9 @@ Parses the repository owner and name from a GitHub API URL and updates the insta
 
 `this`
 
-#### See
+#### Remarks
 
-https://api.github.com/repos/owner/repo
+**See also:** https://api.github.com/repos/owner/repo
 
 ***
 
@@ -162,7 +162,7 @@ https://api.github.com/repos/owner/repo
 fromContextRepo(context): this;
 ```
 
-Defined in: [src/toolkit/action.ts:373](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L373)
+Defined in: [src/toolkit/action.ts:350](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L350)
 
 Updates the repository owner and name based on the provided GitHub Actions context.
 

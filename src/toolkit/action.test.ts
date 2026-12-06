@@ -8,10 +8,8 @@ import { MockActionInputs } from './__fixtures__/action.js'
  * Import the source to be tested
  */
 
-// Import types
-import type { SimpleRepository, GitHubContext } from './action.js'
-// Import functions and classes
-import { ActionRepository } from './action.js'
+import type { GitHubContext } from './types.js'
+import { ActionRepository, type SimpleRepository } from './action.js'
 
 describe('Action Setup', () => {
 	describe('ActionInputs', () => {
@@ -24,7 +22,7 @@ describe('Action Setup', () => {
 			expect(inputs).toBeInstanceOf(MockActionInputs)
 		})
 
-		test('returns a JSON string representation', () => {
+		test('returns a JSON string representation of safe inputs', () => {
 			const inputs = new MockActionInputs({
 				token: 'mock-token',
 				dryRun: true,
@@ -32,6 +30,13 @@ describe('Action Setup', () => {
 
 			expect(JSON.parse(inputs.toString())).toEqual({
 				dryRun: true,
+			})
+		})
+
+		describe('getSensitiveKeys instance method', () => {
+			test('returns the list of sensitive keys', () => {
+				const inputs = new MockActionInputs({ token: 'mock-token' }, ['token'])
+				expect(inputs.getSensitiveKeys()).toEqual(['token'])
 			})
 		})
 

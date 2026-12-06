@@ -9,16 +9,7 @@
 import * as core from '@actions/core'
 import * as github from '@actions/github'
 
-import type { GitHubContext } from './action.js'
-
-/*
- * Octokit client
- */
-
-/**
- * Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
- */
-export type OctokitClient = ReturnType<typeof github.getOctokit>
+import type { GitHubContext, OctokitClient } from './types.js'
 
 /*
  * Utility functions for GitHub API interactions.
@@ -36,7 +27,7 @@ export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError
 	try {
 		const { data, status } = await octokit.rest.rateLimit.get()
 		const result = status === 200 && data?.rate?.limit !== undefined
-		if (result) core.info('Octokit successfully authenticated with the GitHub API.')
+		if (result) core.debug('Octokit successfully authenticated with the GitHub API.')
 		return result
 	} catch (err: unknown) {
 		const msg = (err as Error).message
@@ -122,7 +113,8 @@ export interface SearchItem {
  * Searches for issues and pull requests based on the provided query using the GitHub REST API.
  * Returns a list of search result items matching the query.
  *
- * @see https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-issues-and-pull-requests
+ * @remarks
+ * **See also:**  https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-issues-and-pull-requests
  *
  * @param query The search query string used to find issues and pull requests.
  * @param octokit The Octokit client instance used to interact with the GitHub REST API.

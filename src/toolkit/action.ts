@@ -6,17 +6,12 @@
  * @packageDocumentation
  */
 
-import type { context as Context } from '@actions/github'
+import type { GitHubContext, GitHubRepo, DataOnlyAllRequired, FlatObject } from './types.js'
 import { normalizeOptional } from './utils.js'
 
 /*
  * Action related
  */
-
-/**
- * Represents the GitHub context object provided by the `@actions/github` library.
- */
-export type GitHubContext = typeof Context
 
 /**
  * Represents the dry-run configuration for a GitHub Action.
@@ -42,12 +37,20 @@ export interface ActionRun extends DryRun {
  * Represents the base configuration for a GitHub Actions run.
  */
 export interface ActionConfig extends DryRun {
-	/** The GitHub context object. */
+	/**
+	 * The GitHub context object.
+	 *
+	 * @see {@link GitHubContext}
+	 */
 	context: GitHubContext
+	/**
+	 * The repository associated with the GitHub Action.
+	 *
+	 * @see {@link SimpleRepository}
+	 */
+	repo: SimpleRepository
 	/** The actor (user) who triggered the GitHub Action. */
 	actor: string
-	/** The repository associated with the GitHub Action. */
-	repo: SimpleRepository
 }
 
 /**
@@ -130,6 +133,13 @@ export abstract class ActionInputs implements DryRun {
 	}
 
 	/**
+	 * @returns An array of sensitive input keys for this instance.
+	 */
+	getSensitiveKeys(): string[] {
+		return [...new Set([...(this.constructor as typeof ActionInputs).DEFAULT_SENSITIVE_KEYS, ...this.#_sensitiveKeys])]
+	}
+
+	/**
 	 * @returns A string representation of the action inputs with sensitive keys removed.
 	 */
 	toString() {
@@ -173,48 +183,6 @@ export abstract class ActionInputs implements DryRun {
 }
 
 /*
- * Utility functions for handling action inputs and sensitive information.
- */
-
-/**
- * Filters out specified keys from the action inputs object.
- *
- * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
- *
- * @example
- * const safeInputs = getSafeInputs(inputs, 'token', 'anotherKeyToRemove')
- *
- * @param inputs The action inputs object to filter.
- * @param keys The keys to remove from the inputs object.
- * @returns A new object with the specified keys removed from the inputs.
- */
-// export const getSafeInputs = <K extends keyof ActionInputs>(
-// 	inputs?: ActionInputs,
-// 	...keys: K[]
-// ): Omit<ActionInputs, K> => {
-// 	// Fallback to an empty object right away
-// 	const source = inputs ?? ({} as ActionInputs)
-
-// 	// Optimization: If no keys are passed, return the shallow copy immediately
-// 	if (keys.length === 0) {
-// 		return { ...source } as unknown as Omit<ActionInputs, K>
-// 	}
-
-// 	// Filter keys linearly
-// 	const cleanInputs = Object.keys(source).reduce(
-// 		(acc, key) => {
-// 			if (!keys.includes(key as K)) {
-// 				acc[key] = source[key as keyof ActionInputs]
-// 			}
-// 			return acc
-// 		},
-// 		{} as Record<string, unknown>
-// 	)
-
-// 	return cleanInputs as unknown as Omit<ActionInputs, K>
-// }
-
-/*
  * Repository related
  */
 
@@ -223,11 +191,15 @@ export abstract class ActionInputs implements DryRun {
  *
  * Extends the Partial type to allow optional repository properties.
  *
- * **References**
+ * @remarks
+ * **See also:**
+ * - {@link GitHubContext}
+ *
+ * **More information:**
  * - https://www.typescriptlang.org/docs/handbook/utility-types.html#partialtype
  * - https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-1.html#mapped-types
  */
-export interface SimpleRepository extends Partial<GitHubContext['repo']> {
+export interface SimpleRepository extends GitHubRepo {
 	/** The full repository name in the format "owner/repo". */
 	fullName?: string
 }
@@ -247,6 +219,10 @@ export class ActionRepository implements SimpleRepository {
 	 */
 	get fullName(): string | undefined {
 		return this.owner && this.repo ? `${this.owner}/${this.repo}` : undefined
+		// if (this.owner || this.repo) {
+		// 	return `${this.owner ?? ''}/${this.repo ?? ''}`
+		// }
+		// return ''
 	}
 
 	/**
@@ -352,7 +328,8 @@ export class ActionRepository implements SimpleRepository {
 	/**
 	 * Parses the repository owner and name from a GitHub API URL and updates the instance accordingly.
 	 *
-	 * @see https://api.github.com/repos/owner/repo
+	 * @remarks
+	 * **See also:** https://api.github.com/repos/owner/repo
 	 */
 	fromApiUrl(apiUrl: string): this {
 		const match = apiUrl.match(/\/repos\/([^/]+)\/([^/]+)$/)
@@ -377,3 +354,30 @@ export class ActionRepository implements SimpleRepository {
 		return this
 	}
 }
+
+/*
+ * General / Miscellaneous
+ */
+
+/**
+ * Represents a flattened view of the GitHub Action configuration and repository information.
+ *
+ * Combines the action configuration, repository information, and flattened object structure into a single type.
+ *
+ * Defined alongside {@link ActionConfig} and {@link ActionRepository} to avoid circular references.
+ *
+ * @interface
+ *
+ * @remarks
+ * **See also:**
+ * - {@link FlatObject}
+ * - {@link GitHubContext}
+ * - {@link DataOnlyAllRequired}
+ *
+ * @property {string} dryRun - Indicates if the action should run in dry-run mode.
+ * @property {string} actor - The actor (user) who triggered the GitHub Action.
+ * @property {string} owner - The owner of the repository.
+ * @property {string} repo - The name of the repository.
+ * @property {string} fullName - The full name of the repository (e.g., "owner/repo").
+ */
+export type FlatAction = DataOnlyAllRequired<Omit<ActionConfig, 'context' | 'repo'> & ActionRepository & FlatObject>
