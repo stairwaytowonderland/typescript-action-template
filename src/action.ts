@@ -160,11 +160,14 @@ export const main = async (action: Action, info: ActionInfo, octokit?: OctokitCl
  * @property {string} fullName - The full name of the repository (e.g., "owner/repo").
  */
 export interface ActionInfo extends FlatAction {
-	// * Track the inputs
+	/*
+	 * Track the inputs
+	 */
 	/** The number of milliseconds to wait during the action execution. */
 	milliseconds: number
-
-	// * Track additional results of the action execution
+	/*
+	 * Track additional results of the action execution
+	 */
 	/** The return value of the action execution. */
 	result: string
 	/** The time at which the action execution completed. */

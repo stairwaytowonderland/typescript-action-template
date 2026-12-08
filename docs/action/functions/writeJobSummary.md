@@ -10,7 +10,7 @@
 function writeJobSummary(info, context): void;
 ```
 
-Defined in: [src/action.ts:201](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L201)
+Defined in: [src/action.ts:204](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L204)
 
 Writes the job summary to the GitHub Actions summary.
 

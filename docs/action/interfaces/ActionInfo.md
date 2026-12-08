@@ -38,7 +38,7 @@ Customize this interface to include any additional configuration options require
 milliseconds: number;
 ```
 
-Defined in: [src/action.ts:165](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L165)
+Defined in: [src/action.ts:167](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L167)
 
 The number of milliseconds to wait during the action execution.
 
@@ -50,7 +50,7 @@ The number of milliseconds to wait during the action execution.
 result: string;
 ```
 
-Defined in: [src/action.ts:169](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L169)
+Defined in: [src/action.ts:172](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L172)
 
 The return value of the action execution.
 
@@ -62,7 +62,7 @@ The return value of the action execution.
 time: string;
 ```
 
-Defined in: [src/action.ts:171](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L171)
+Defined in: [src/action.ts:174](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L174)
 
 The time at which the action execution completed.
 
@@ -74,7 +74,7 @@ The time at which the action execution completed.
 issues: number;
 ```
 
-Defined in: [src/action.ts:173](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L173)
+Defined in: [src/action.ts:176](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L176)
 
 The list of issues found in the repository.
 
@@ -86,7 +86,7 @@ The list of issues found in the repository.
 pullRequests: number;
 ```
 
-Defined in: [src/action.ts:175](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L175)
+Defined in: [src/action.ts:178](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L178)
 
 The list of pull requests found in the repository.
 
@@ -98,7 +98,7 @@ The list of pull requests found in the repository.
 labeledItems: number;
 ```
 
-Defined in: [src/action.ts:177](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L177)
+Defined in: [src/action.ts:180](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L180)
 
 The number of labeled items found in the repository.
 
