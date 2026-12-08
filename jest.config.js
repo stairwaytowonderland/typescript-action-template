@@ -3,6 +3,8 @@
 /** @type {import('ts-jest').JestConfigWithTsJest} **/
 export default {
 	clearMocks: true,
+	// resetMocks: true,
+	// restoreMocks: true,
 	collectCoverage: true,
 	collectCoverageFrom: [
 		'./src/**',

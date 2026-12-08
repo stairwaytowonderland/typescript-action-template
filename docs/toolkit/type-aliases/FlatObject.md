@@ -10,7 +10,7 @@
 type FlatObject = Record<string, Primitive>;
 ```
 
-Defined in: [src/toolkit/types.ts:37](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L37)
+Defined in: [src/toolkit/types.ts:61](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L61)
 
 Represents a flat object with string keys and primitive values.
 

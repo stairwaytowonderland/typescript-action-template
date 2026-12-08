@@ -6,15 +6,23 @@
 
 # Interface: ActionInfo
 
-Defined in: [src/action.ts:146](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L146)
+Defined in: [src/action.ts:162](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L162)
 
 Represents a flat configuration for the GitHub Action.
 
 Customize this interface to include any additional configuration options required for your action.
 
+> [!NOTE]
+>
+> `ActionInfo` **needs to be an interface** so [FlatAction](../../toolkit/interfaces/FlatAction.md) behavior is properly enforced.
+
 ## Remarks
 
-**See also:** [FlatAction](../../toolkit/interfaces/FlatAction.md) for the base action configuration.
+**See also:** [FlatAction](../../toolkit/interfaces/FlatAction.md)
+
+## Extends
+
+- [`FlatAction`](../../toolkit/interfaces/FlatAction.md)
 
 ## Indexable
 
@@ -24,51 +32,91 @@ Customize this interface to include any additional configuration options require
 
 ## Properties
 
-### milliseconds?
+### milliseconds
 
 ```ts
-milliseconds?: number;
+milliseconds: number;
 ```
 
-Defined in: [src/action.ts:149](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L149)
+Defined in: [src/action.ts:165](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L165)
 
 The number of milliseconds to wait during the action execution.
 
 ***
 
-### result?
+### result
 
 ```ts
-result?: string;
+result: string;
 ```
 
-Defined in: [src/action.ts:153](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L153)
+Defined in: [src/action.ts:169](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L169)
 
 The return value of the action execution.
 
 ***
 
-### time?
+### time
 
 ```ts
-time?: string;
+time: string;
 ```
 
-Defined in: [src/action.ts:155](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L155)
+Defined in: [src/action.ts:171](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L171)
 
 The time at which the action execution completed.
 
 ***
 
-### issues?
+### issues
 
 ```ts
-issues?: number;
+issues: number;
 ```
 
-Defined in: [src/action.ts:157](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L157)
+Defined in: [src/action.ts:173](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L173)
 
 The list of issues found in the repository.
+
+***
+
+### pullRequests
+
+```ts
+pullRequests: number;
+```
+
+Defined in: [src/action.ts:175](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L175)
+
+The list of pull requests found in the repository.
+
+***
+
+### labeledItems
+
+```ts
+labeledItems: number;
+```
+
+Defined in: [src/action.ts:177](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L177)
+
+The number of labeled items found in the repository.
+
+***
+
+### fullName?
+
+```ts
+fullName?: string;
+```
+
+Defined in: [src/toolkit/action.ts:74](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L74)
+
+The full name of the repository (e.g., "owner/repo").
+
+#### Inherited from
+
+[`FlatAction`](../../toolkit/interfaces/FlatAction.md).[`fullName`](../../toolkit/interfaces/FlatAction.md#fullname)
 
 ***
 
@@ -78,9 +126,13 @@ The list of issues found in the repository.
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L21)
+Defined in: [src/toolkit/action.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L85)
 
 Indicates if the action should run in dry-run mode.
+
+#### Inherited from
+
+[`DryRun`](../../toolkit/interfaces/DryRun.md).[`dryRun`](../../toolkit/interfaces/DryRun.md#dryrun)
 
 ***
 
@@ -90,42 +142,42 @@ Indicates if the action should run in dry-run mode.
 actor: string;
 ```
 
-Defined in: [src/toolkit/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L53)
+Defined in: [src/toolkit/action.ts:115](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L115)
 
 The actor (user) who triggered the GitHub Action.
 
+#### Inherited from
+
+[`ActionConfig`](../../toolkit/interfaces/ActionConfig.md).[`actor`](../../toolkit/interfaces/ActionConfig.md#actor)
+
 ***
 
-### repo
+### repo?
 
 ```ts
-repo: string;
+repo?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:212](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L212)
+Defined in: [src/toolkit/action.ts:277](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L277)
 
 The name of the repository.
 
+#### Inherited from
+
+[`ActionRepository`](../../toolkit/classes/ActionRepository.md).[`repo`](../../toolkit/classes/ActionRepository.md#repo)
+
 ***
 
-### owner
+### owner?
 
 ```ts
-owner: string;
+owner?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:214](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L214)
+Defined in: [src/toolkit/action.ts:279](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L279)
 
 The owner of the repository.
 
-***
+#### Inherited from
 
-### fullName
-
-```ts
-fullName: string | undefined;
-```
-
-Defined in: [src/toolkit/action.ts:220](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L220)
-
-The full name of the repository (e.g., "owner/repo").
+[`ActionRepository`](../../toolkit/classes/ActionRepository.md).[`owner`](../../toolkit/classes/ActionRepository.md#owner)

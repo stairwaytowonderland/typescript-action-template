@@ -5,8 +5,24 @@
  * Unit tests for the utility functions, src/utils.ts
  */
 
-// Import custom types and utilities from the project
+/* Import Jest testing utilities */
+import { jest } from '@jest/globals'
+
+/* Import custom types and utilities from the project */
 import { sleep } from '../src/utils.js'
+
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
 
 describe('Utilities', () => {
 	describe('sleep', () => {

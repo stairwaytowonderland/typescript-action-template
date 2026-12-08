@@ -40522,6 +40522,13 @@ function error(message, properties = {}) {
 function warning(message, properties = {}) {
     issueCommand('warning', toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
+/**
+ * Writes info to log with console.log.
+ * @param message info message
+ */
+function info(message) {
+    process.stdout.write(message + os.EOL);
+}
 
 class Context {
     /**
@@ -74129,11 +74136,15 @@ class ActionInputs {
      * @param inputs The raw action inputs to be sanitized and stored.
      */
     constructor(inputs, sensitiveKeys) {
-        // Initialize the action inputs if needed
+        /*
+         * Initialize the action inputs if needed
+         */
         if (inputs) {
             Object.assign(this, inputs);
         }
-        // Initialize the sensitive keys if provided
+        /*
+         * Initialize the sensitive keys if provided
+         */
         if (sensitiveKeys) {
             this.#_sensitiveKeys.push(...sensitiveKeys);
         }
@@ -74149,7 +74160,7 @@ class ActionInputs {
         /**
          * Merge the default sensitive keys, instance-specific sensitive keys, and the provided keys.
          *
-         * SAFE_INPUT_BEHAVIOR: merge
+         * * SAFE_INPUT_BEHAVIOR: merge
          */
         const mergedKeys = [
             ...new Set([
@@ -74159,7 +74170,7 @@ class ActionInputs {
             ]),
         ];
         sensitiveKeys.push(...mergedKeys);
-        /**
+        /*
          * SAFE_INPUT_BEHAVIOR: override
          */
         /* const sensitiveKeys =
@@ -74195,13 +74206,19 @@ class ActionInputs {
      * @returns A new object with the specified keys removed from the inputs.
      */
     static safe = (inputs, ...keys) => {
-        // Fallback to an empty object right away
+        /*
+         * Fallback to an empty object right away
+         */
         const source = inputs ?? {};
-        // Optimization: If no keys are passed, return the shallow copy immediately
+        /*
+         * Optimization: If no keys are passed, return the shallow copy immediately
+         */
         if (keys.length === 0) {
             return { ...source };
         }
-        // Filter keys linearly
+        /*
+         * Filter keys linearly
+         */
         const cleanInputs = Object.keys(source).reduce((acc, key) => {
             if (!keys.includes(key)) {
                 acc[key] = source[key];
@@ -74213,6 +74230,12 @@ class ActionInputs {
 }
 /**
  * Provides methods to parse and normalize repository information from various sources.
+ *
+ * @example
+ * new ActionRepository('owner/repo') // => { owner: 'owner', repo: 'repo' }
+ * new ActionRepository('repo') // => { owner: undefined, repo: 'repo' }
+ * new ActionRepository('owner/') // => { owner: 'owner', repo: undefined }
+ * new ActionRepository({ repo: 'owner/repo' }) // => { owner: 'owner', repo: 'repo' }
  */
 class ActionRepository {
     /** The repository name. */
@@ -74230,17 +74253,16 @@ class ActionRepository {
         // }
         // return ''
     }
-    // Main constructor implementation handling all overloads.
-    // Examples:
-    // - new ActionRepository('owner/repo') => { owner: 'owner', repo: 'repo' }
-    // - new ActionRepository('repo') => { owner: undefined, repo: 'repo' }
-    // - new ActionRepository('owner/') => { owner: 'owner', repo: undefined }
-    // - new ActionRepository({ repo: 'owner/repo' }) => { owner: 'owner', repo: 'repo' }
+    /*
+     * Main constructor implementation handling all overloads.
+     */
     constructor(repoOrName, owner) {
         if (typeof repoOrName === 'string') {
             const repo = repoOrName.trim();
-            // Reject slash-only values before parsing so we do not interpret them as a valid
-            // owner/repo pair or repo name. A bare '/' is not a meaningful repository input.
+            /*
+             * Reject slash-only values before parsing so we do not interpret them as a valid
+             * owner/repo pair or repo name. A bare '/' is not a meaningful repository input.
+             */
             if (!repo || repo === '/') {
                 this.owner = undefined;
                 this.repo = undefined;
@@ -74248,55 +74270,69 @@ class ActionRepository {
             }
             const repoParts = repo.split('/').filter(Boolean);
             const explicitOwner = owner?.trim();
-            // 1. If an explicit owner argument is passed, it always wins.
-            // Example: new ActionRepository('repo', 'octocat') => { owner: 'octocat', repo: 'repo' }
+            /*
+             * 1. If an explicit owner argument is passed, it always wins.
+             * Example: new ActionRepository('repo', 'octocat') => { owner: 'octocat', repo: 'repo' }
+             */
             if (explicitOwner) {
                 this.owner = explicitOwner;
                 this.repo = repoParts[0];
                 return;
             }
-            // 2. If the value ends with a trailing slash, treat it as owner-only.
-            // Example: new ActionRepository('octocat/') => { owner: 'octocat', repo: undefined }
+            /*
+             * 2. If the value ends with a trailing slash, treat it as owner-only.
+             * Example: new ActionRepository('octocat/') => { owner: 'octocat', repo: undefined }
+             */
             if (repo.endsWith('/')) {
                 this.owner = repoParts[0];
                 this.repo = undefined;
                 return;
             }
-            // 3. If a slash exists in the middle of the value, split owner and repo.
-            // Example: new ActionRepository('octocat/hello-world') => { owner: 'octocat', repo: 'hello-world' }
+            /*
+             * 3. If a slash exists in the middle of the value, split owner and repo.
+             * Example: new ActionRepository('octocat/hello-world') => { owner: 'octocat', repo: 'hello-world' }
+             */
             if (repoParts.length > 1) {
                 this.owner = repoParts[0];
                 this.repo = repoParts.slice(1).join('/');
                 return;
             }
-            // 4. Otherwise, the value is a repo name without an explicit owner.
-            // Example: new ActionRepository('hello-world') => { owner: undefined, repo: 'hello-world' }
+            /*
+             * 4. Otherwise, the value is a repo name without an explicit owner.
+             * Example: new ActionRepository('hello-world') => { owner: undefined, repo: 'hello-world' }
+             */
             this.owner = undefined;
             this.repo = repoParts[0];
         }
         else if (repoOrName) {
             const repoOwner = repoOrName.owner?.trim();
             const repoName = repoOrName.repo?.trim();
-            // Reject empty or slash-only values before any owner/repo splitting so '/' cannot be
-            // mistaken for a meaningful repository string. This keeps the later parsing logic
-            // focused on actual owner/repo pairs instead of placeholder values.
+            /*
+             * Reject empty or slash-only values before any owner/repo splitting so '/' cannot be
+             * mistaken for a meaningful repository string. This keeps the later parsing logic
+             * focused on actual owner/repo pairs instead of placeholder values.
+             */
             if (!repoOwner && (!repoName || repoName === '/')) {
                 this.owner = undefined;
                 this.repo = undefined;
                 return;
             }
-            // If no owner is supplied and the repo string already contains an owner/repo pair,
-            // split it into the correct fields before later logic concatenates them again.
-            // Example: { repo: 'octocat/hello-world' } => { owner: 'octocat', repo: 'hello-world' }
+            /*
+             * If no owner is supplied and the repo string already contains an owner/repo pair,
+             * split it into the correct fields before later logic concatenates them again.
+             * Example: { repo: 'octocat/hello-world' } => { owner: 'octocat', repo: 'hello-world' }
+             */
             if (!repoOwner && repoName?.includes('/')) {
                 const [parsedOwner, ...rest] = repoName.split('/').filter(Boolean);
                 this.owner = normalizeOptional(parsedOwner?.trim());
                 this.repo = normalizeOptional(rest.join('/').trim());
                 return;
             }
-            // If the repository string does not contain a slash or the owner is provided,
-            // assign the owner and repository name to the instance.
-            // Example: owner = 'octocat', repo = 'hello-world'
+            /*
+             * If the repository string does not contain a slash or the owner is provided,
+             * assign the owner and repository name to the instance.
+             * Example: owner = 'octocat', repo = 'hello-world'
+             */
             this.owner = normalizeOptional(repoOwner);
             this.repo = normalizeOptional(repoName);
         }
@@ -74334,9 +74370,9 @@ class ActionRepository {
  *
  * @packageDocumentation
  */
-/*
- * Utility functions for GitHub API interactions.
- */
+/* ========================================================
+ * Utility functions for GitHub API interactions
+ ======================================================= */
 /**
  * Checks if the provided Octokit client is authenticated for the given repository action.
  *
@@ -74357,7 +74393,7 @@ async function isOctokitAuthenticated(octokit, failOnError = false) {
         const msg = err.message;
         const status = err.status;
         const causeMsg = `${JSON.stringify({ status, msg }, null, 2)}`;
-        const statusMsg = `Octokit failed to authenticate with the GitHub API`;
+        const statusMsg = 'Octokit failed to authenticate with the GitHub API';
         err.message = causeMsg;
         if (failOnError)
             throw new Error(statusMsg, { cause: err });
@@ -74375,7 +74411,7 @@ async function isOctokitAuthenticated(octokit, failOnError = false) {
  */
 async function getAuth(token) {
     if (!token?.trim()) {
-        const noTokenMsg = 'GitHub token is empty or missing ⚠️';
+        const noTokenMsg = 'GitHub token is empty or missing';
         if (token !== undefined)
             warning(noTokenMsg);
         return undefined;
@@ -74386,6 +74422,38 @@ async function getAuth(token) {
         return undefined;
     return octokit;
 }
+/**
+ * Executes a search query against the specified GitHub REST API search endpoint.
+ *
+ * The `opts` parameter contains the search query options:
+ *
+ * ```ts
+ * opts: {
+ *   q: string,
+ *   sort?: "indexed" | undefined,
+ *   order?: "asc" | "desc" | undefined,
+ *   per_page?: number | undefined,
+ *   page?: number | undefined
+ * }
+ * ```
+ *
+ * @remarks
+ * **See also:** https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10
+ *
+ * @param endpoint The name of the search endpoint to use (e.g., 'issuesAndPullRequests').
+ * @param opts The search query parameters used to find issues and pull requests. (e.g., `{ q: 'repo:owner/repo is:issue' }`)
+ * @param octokit The Octokit client instance used to interact with the GitHub REST API.
+ * @returns A promise that resolves to an array of search result items matching the query.
+ */
+const octokitRestSearch = async (endpoint, opts, octokit) => {
+    debug(`Executing global search query: \x1b[37;7m${opts.q}\x1b[0m`);
+    debug(`Search web url: \x1b[4mhttps://github.com/issues/search?q=${encodeURIComponent(opts.q)}\x1b[0m`);
+    return await octokit.paginate(octokit.rest.search[endpoint], {
+        ...opts,
+        q: opts.q,
+        per_page: opts.per_page ?? 100,
+    });
+};
 
 /**
  * Utility functions for the GitHub Action.
@@ -74419,31 +74487,44 @@ const sleep = (ms, msg) => {
  * @packageDocumentation
  * @category Main Logic
  */
-// * STEP 1: Retrieve raw inputs from the GitHub Action
+/*
+ * STEP 1: Retrieve raw inputs from the GitHub Action
+ */
 /**
  * Represents the sanitized action inputs.
  *
  * Converts the input labels from kebab-case to camelCase and returns an object containing the corresponding input values.
  */
 class Inputs extends ActionInputs {
-    // Add public override behavior for the default sensitive keys if desired
+    /*
+     * Add public override behavior for the default sensitive keys if desired
+     */
     // static override DEFAULT_SENSITIVE_KEYS: string[] = ['token']
-    // * STEP 1a: Define sensitive inputs (if applicable)
-    // ------------------------------------------------------------
-    // Uncomment the following if using a 'token' input
+    /*
+     * STEP 1a: Define sensitive inputs (if applicable)
+     *
+     * Uncomment the following if using a 'token' input
+     */
+    /* -------------------------------------------------------- */
     // token: string = core.getInput('github-token', { required: true })
-    // ------------------------------------------------------------
-    // * STEP 1b: Override default action inputs
-    // ------------------------------------------------------------
+    /* -------------------------------------------------------- */
+    /*
+     * STEP 1b: Override default action inputs
+     */
+    /* -------------------------------------------------------- */
     /** Indicates if the action should run in dry-run mode. */
     dryRun = getBooleanInput('dry-run');
-    // ------------------------------------------------------------
-    // * STEP 1c: Define additional action inputs as class properties
-    // ------------------------------------------------------------
+    /* -------------------------------------------------------- */
+    /*
+     * STEP 1c: Define additional action inputs as class properties
+     */
+    /* -------------------------------------------------------- */
     /** The number of milliseconds to wait as a string input. */
     milliseconds = parseInt(getInput('milliseconds'));
 }
-// * STEP 2: Implement the main action logic using the defined configuration and inputs
+/*
+ * STEP 2: Implement the main action logic using the defined configuration and inputs
+ */
 /**
  * Waits for the specified number of milliseconds as defined in the action's inputs.
  *
@@ -74455,54 +74536,62 @@ class Inputs extends ActionInputs {
  * @param octokit Optional Octokit client for interacting with the GitHub API.
  * @returns Resolves with a string indicating the result of the action.
  */
-const main = async (action, info, octokit) => {
+const main = async (action, info$1, octokit) => {
     // Main logic for the action begins here ...
     const ms = action.inputs?.milliseconds ?? 0;
     if (octokit) {
-        const response = await octokit?.paginate(octokit?.rest.issues.listForRepo, {
+        debug('Running Octokit Demos...');
+        const { data: rateLimitData } = (await octokit?.rest.rateLimit.get({
             owner: action.repo.owner,
             repo: action.repo.repo,
-        });
-        const issues = response ?? [];
-        debug(`Found ${issues.length} issues in the repository.`);
-        info.issues = issues.length;
+        })) ?? {};
+        info(`Rate limit (remaining/limit): ${rateLimitData.rate.remaining}/${rateLimitData.rate.limit}`);
+        const rateLimitResetMilliseconds = rateLimitData.rate.reset * 1000;
+        const resetTime = new Date(rateLimitResetMilliseconds);
+        const timeDiff = resetTime.getTime() - Date.now(); // rateLimitResetMilliseconds - Date.now()
+        const timeDiffSeconds = Math.ceil(timeDiff / 1000);
+        const timeDiffMinutes = Math.ceil(timeDiffSeconds / 60);
+        const timeDiffDisplay = timeDiffSeconds >= 60 ? `${timeDiffMinutes} minutes` : `${timeDiffSeconds} seconds`;
+        info(`Rate limit reset at ${resetTime.toTimeString()} (${timeDiffDisplay} from now)`);
+        const { data: repoData } = (await octokit?.rest.repos.get({
+            owner: action.repo.owner,
+            repo: action.repo.repo,
+        })) ?? {};
+        info(`Retrieved repository info for ${repoData.html_url}`);
+        info(`Searching open items for this repository...`);
+        const itemData = (await octokit?.paginate(octokit?.rest.issues.listForRepo, {
+            owner: action.repo.owner,
+            repo: action.repo.repo,
+            state: 'open',
+            per_page: 100,
+        })) ?? [];
+        info(`Found a total of ${itemData.length} open items in the repository.`);
+        const issues = itemData.filter((item) => !item.pull_request);
+        info(`Found ${issues.length} open issues in the repository.`);
+        const pullRequests = itemData.filter((item) => item.pull_request);
+        info(`Found ${pullRequests.length} open pull requests in the repository.`);
+        info$1.issues = issues.length;
+        info$1.pullRequests = pullRequests.length;
+        info(`Searching open items with labels for this repository...`);
+        const query = `repo:${action.repo.owner}/${action.repo.repo} is:open has:label`;
+        const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? [];
+        info(`Found ${labeledItems.length} open items with labels in the repository.`);
+        info$1.labeledItems = labeledItems.length;
+        debug('Octokit Demos Completed.');
     }
-    debug(`Waiting ${info.milliseconds} milliseconds ...`);
+    info(`Waiting ${info$1.milliseconds} milliseconds ...`);
     const result = await wait(ms);
-    info.result = result;
-    debug(`Result after waiting: ${result}`);
+    info$1.result = result;
+    info(`Result after waiting: ${result}`);
     const endTime = new Date().toTimeString();
     setOutput('time', endTime);
-    info.time = endTime;
-    writeJobSummary(info, action.context);
+    info$1.time = endTime;
+    writeJobSummary(info$1, action.context);
     return result;
 };
-/**
- * Writes the job summary to the GitHub Actions summary.
- *
- * @param info The summary object containing action inputs and results.
- * @param context The GitHub context for the current action run.
+/*
+ * STEP 4: Define additional helper functions for the action
  */
-function writeJobSummary(info, context) {
-    debug(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`);
-    summary.addRaw(`### Basic Info\n\n`);
-    summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
-    summary.addRaw(`| Trigger | ${context.eventName} |\n`);
-    summary.addRaw(`| Triggered by | @${info.actor} |\n`);
-    summary.addRaw(`\n### Inputs\n\n`);
-    summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
-    summary.addRaw(`| dry-run | ${info.dryRun} |\n`);
-    summary.addRaw(`| milliseconds | ${info.milliseconds} |\n`);
-    summary.addRaw(`\n### Results\n`);
-    summary.addRaw(`\n**End time:** ${info.time}\n`);
-    summary.addRaw(`\n**Waited for:** ${info.milliseconds} *milliseconds*.\n`);
-    if (info.issues) {
-        summary.addRaw(`\n**Found:** ${info.issues} *issue(s)* in the repository.\n`);
-    }
-    summary.addRaw(`\n**Return value:** ${info.result}\n`);
-    summary.write({ overwrite: true });
-}
-// * STEP 3: Define additional helper functions for the action
 /**
  * Waits for a number of milliseconds.
  *
@@ -74513,10 +74602,37 @@ async function wait(milliseconds) {
     // milliseconds = 'foo' as unknown as number
     return (await sleep(milliseconds, 'done!').then((msg) => msg));
 }
-// * STEP 5: Define the main action class and internal interfaces
-// * =======================================================
-// * The main action configuration class doesn't need to be modified,
-// * as it's the base configuration class for setting up the GitHub Action.
+/**
+ * Writes the job summary to the GitHub Actions summary.
+ *
+ * @param info The summary object containing action inputs and results.
+ * @param context The GitHub context for the current action run.
+ */
+function writeJobSummary(info, context) {
+    debug(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`);
+    summary.addRaw(`### Action Info\n\n`);
+    summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
+    summary.addRaw(`| Trigger | ${context.eventName} |\n`);
+    summary.addRaw(`| Triggered by | @${info.actor} |\n`);
+    summary.addRaw(`\n### Inputs\n\n`);
+    summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
+    summary.addRaw(`| dry-run | ${info.dryRun} |\n`);
+    summary.addRaw(`| milliseconds | ${info.milliseconds} |\n`);
+    summary.addRaw(`\n### Results\n`);
+    summary.addRaw(`\n**End time:** ${info.time}\n`);
+    summary.addRaw(`\n**Waited for:** ${info.milliseconds} *milliseconds*.\n`);
+    summary.addRaw(`\n**Found:** ${info.issues} open *issue(s)* in the repository.\n`);
+    summary.addRaw(`\n**Found:** ${info.pullRequests} open *pull request(s)* in the repository.\n`);
+    summary.addRaw(`\n**Found:** ${info.labeledItems} open *labeled item(s)* in the repository.\n`);
+    summary.addRaw(`\n**Return value:** ${info.result}\n`);
+    summary.write({ overwrite: true });
+}
+/*
+ * STEP 5: Define the main action class and internal interfaces
+ * ========================================================
+ * The main action configuration class doesn't need to be modified,
+ * as it's the base configuration class for setting up the GitHub Action.
+ */
 /**
  * Main action class for the GitHub Action.
  *
@@ -74549,6 +74665,9 @@ class Action {
             ...this.inputs?.safeInputs(),
             ...this.repo,
             actor: this.actor,
+            fullName: this.repo.fullName,
+            // owner: this.repo.owner,
+            // repo: this.repo.repo,
         };
         return main(this, actionInfo, octokit);
     }
@@ -74645,8 +74764,6 @@ const run = async () => {
  * @module 0-index
  * @category Barrel
  */
-// Re-export the run function for external usage
-// export { run }
 /* istanbul ignore next */
 run();
 //# sourceMappingURL=index.js.map

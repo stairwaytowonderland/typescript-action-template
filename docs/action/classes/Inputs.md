@@ -6,7 +6,7 @@
 
 # Class: Inputs
 
-Defined in: [src/action.ts:22](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L22)
+Defined in: [src/action.ts:25](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L25)
 
 Represents the sanitized action inputs.
 
@@ -32,7 +32,7 @@ The action input key-value pairs.
 new Inputs(inputs?, sensitiveKeys?): Inputs;
 ```
 
-Defined in: [src/toolkit/action.ts:87](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L87)
+Defined in: [src/toolkit/action.ts:144](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L144)
 
 Constructs an instance of the ActionInputs class with the provided raw inputs.
 
@@ -59,7 +59,7 @@ Constructs an instance of the ActionInputs class with the provided raw inputs.
 dryRun: boolean;
 ```
 
-Defined in: [src/action.ts:35](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L35)
+Defined in: [src/action.ts:45](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L45)
 
 Indicates if the action should run in dry-run mode.
 
@@ -75,7 +75,7 @@ Indicates if the action should run in dry-run mode.
 milliseconds: number;
 ```
 
-Defined in: [src/action.ts:41](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L41)
+Defined in: [src/action.ts:53](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L53)
 
 The number of milliseconds to wait as a string input.
 
@@ -87,7 +87,7 @@ The number of milliseconds to wait as a string input.
 token?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:65](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L65)
+Defined in: [src/toolkit/action.ts:126](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L126)
 
 The GitHub token for authentication.
 
@@ -103,7 +103,7 @@ The GitHub token for authentication.
 readonly static DEFAULT_SENSITIVE_KEYS: string[];
 ```
 
-Defined in: [src/toolkit/action.ts:73](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L73)
+Defined in: [src/toolkit/action.ts:132](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L132)
 
 The list of sensitive input keys that should be sanitized.
 
@@ -119,7 +119,7 @@ The list of sensitive input keys that should be sanitized.
 readonly static SAFE_INPUT_BEHAVIOR: "merge" | "override" = 'merge';
 ```
 
-Defined in: [src/toolkit/action.ts:80](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L80)
+Defined in: [src/toolkit/action.ts:138](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L138)
 
 Defines the behavior for handling safe input keys.
 - 'merge': Merge the provided sensitive keys with the default ones.
@@ -137,7 +137,7 @@ Defines the behavior for handling safe input keys.
 safeInputs<K>(...keys): ReturnType<typeof safe>;
 ```
 
-Defined in: [src/toolkit/action.ts:105](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L105)
+Defined in: [src/toolkit/action.ts:165](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L165)
 
 Returns the action inputs with the specified keys removed.
 
@@ -171,7 +171,7 @@ A new object with the specified keys removed.
 getSensitiveKeys(): string[];
 ```
 
-Defined in: [src/toolkit/action.ts:138](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L138)
+Defined in: [src/toolkit/action.ts:195](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L195)
 
 #### Returns
 
@@ -191,7 +191,7 @@ An array of sensitive input keys for this instance.
 toString(): string;
 ```
 
-Defined in: [src/toolkit/action.ts:145](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L145)
+Defined in: [src/toolkit/action.ts:201](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L201)
 
 #### Returns
 
@@ -211,7 +211,7 @@ A string representation of the action inputs with sensitive keys removed.
 static safe<K>(inputs?, ...keys): Omit<ActionInputs, K>;
 ```
 
-Defined in: [src/toolkit/action.ts:161](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L161)
+Defined in: [src/toolkit/action.ts:216](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L216)
 
 Filters out specified keys from the action inputs object.
 

@@ -1,4 +1,4 @@
 {
-	"ignores": ["node_modules", "CHANGELOG.md", ".action_step_summary.md"],
+	"ignores": ["node_modules", "CHANGELOG.md", "docs", "src/toolkit/docs", ".action_step_summary.md"],
 	"gitignore": true
 }

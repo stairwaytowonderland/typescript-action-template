@@ -14,7 +14,6 @@
  * @returns The normalized string value or undefined.
  */
 export const normalizeOptional = (value?: string): string | undefined => value || undefined
-
 /**
  * Converts a kebab-case string to camelCase.
  *

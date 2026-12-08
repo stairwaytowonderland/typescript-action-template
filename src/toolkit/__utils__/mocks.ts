@@ -1,8 +1,6 @@
 import { jest } from '@jest/globals'
-
 import * as github from '../__fixtures__/github.js'
 import * as core from '../__fixtures__/core.js'
-
 import type { OctokitClient } from '../types.js'
 import { getAuth } from '../api.js'
 
@@ -32,7 +30,6 @@ import { getAuth } from '../api.js'
  * @returns A Jest mock function that resolves to a promise.
  */
 export const createAsyncMock = () => jest.fn<() => Promise<unknown>>()
-
 /**
  * Mock for the GitHub Octokit client, used to simulate GitHub API interactions during tests.
  *
@@ -41,7 +38,6 @@ export const createAsyncMock = () => jest.fn<() => Promise<unknown>>()
 export function mockOctokit(): OctokitClient {
 	return (github.getOctokit as jest.Mock)() as OctokitClient
 }
-
 /**
  * Mock for the core.getInput function, used to simulate input values during tests.
  *
@@ -51,7 +47,6 @@ export function mockOctokit(): OctokitClient {
 export function mockGetInput(mocks: Record<string, string | undefined>): void {
 	;(core.getInput as jest.Mock).mockClear().mockImplementation((key: unknown) => mocks[key as string])
 }
-
 /**
  * Mock for the core.getBooleanInput function, used to simulate boolean input values during tests.
  *
@@ -61,7 +56,6 @@ export function mockGetInput(mocks: Record<string, string | undefined>): void {
 export function mockGetBooleanInput(mocks: Record<string, boolean>): void {
 	;(core.getBooleanInput as jest.Mock).mockClear().mockImplementation((key: unknown) => mocks[key as string] ?? false)
 }
-
 /**
  * Mock for the core.setOutput function, used to capture output values during tests.
  *
@@ -74,7 +68,6 @@ export function mockGetOutput(): Record<string, string> {
 	)
 	return output
 }
-
 /**
  * Mock for the getAuth function, used to simulate authentication behavior during tests.
  *

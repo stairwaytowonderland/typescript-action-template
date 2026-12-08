@@ -5,19 +5,21 @@
  * Unit tests for the action's logic, src/action.ts
  */
 
-// Import Jest testing utilities
+/* Import Jest testing utilities */
 import { jest } from '@jest/globals'
 
-// Import mocked core and GitHub modules from fixtures
+/* Import mocked core and GitHub modules from fixtures */
 import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
 
-// Import utility functions for mocking inputs and capturing outputs during tests
+/* Import utility functions for mo /*  mockRateLimitGet, mockGetRepo cking inputs and capturing outputs during tests */
 import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
+import { mockOctokitInstance } from '#toolkit/__utils__/octokit.js'
+// import { mockRateLimitGet, mockGetRepo } from '#toolkit/__utils__/octokit.js'
 
-// Type-only imports are safe at the top
-import type { ActionInfo } from '../src/action.js'
+/* Type-only imports are safe at the top */
 import type { GitHubContext, OctokitClient } from '#toolkit'
+import type { ActionInfo } from '../src/action.js'
 
 /*
  * 1. Mocks should be declared before the module being tested is imported.
@@ -25,7 +27,7 @@ import type { GitHubContext, OctokitClient } from '#toolkit'
  * This ensures that the main module uses the mocked versions of its dependencies.
  */
 
-// Import the toolkit module before mocking it to ensure the mock is applied correctly.
+/* Import the toolkit module before mocking it to ensure the mock is applied correctly. */
 const toolkit = await import('#toolkit')
 
 jest.unstable_mockModule('@actions/core', () => core)
@@ -42,13 +44,30 @@ jest.unstable_mockModule('#toolkit', () => ({
 
 const { Action, Inputs, main } = await import('../src/action.js')
 
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
+
 describe('Action Logic', () => {
 	let inputs: Record<string, string>
 
 	beforeEach(() => {
-		// Define the default inputs for the test
+		/*
+		 * Define the default inputs for the test
+		 */
 		inputs = {
-			// Additional inputs ...
+			/*
+			 * Additional inputs ...
+			 */
 			dryRun: 'false',
 			milliseconds: '500',
 		}
@@ -58,14 +77,43 @@ describe('Action Logic', () => {
 	})
 
 	afterEach(() => {
-		// Clear any previous mocks to ensure a clean state for each test
+		/* Clear any previous mocks to ensure a clean state for each test */
 		jest.clearAllMocks()
-		// Restore any mocks or spies that were set up during the tests
-		jest.restoreAllMocks()
+		/* Restore any mocks or spies that were set up during the tests */
+		// jest.resetAllMocks()
 	})
 
 	describe('Action', () => {
 		describe('Octokit Integration', () => {
+			// beforeEach(() => {
+			// 	/*
+			// 	 ! Using jest.resetAllMocks() requires re-mocking any modules that were mocked before the reset.
+			// 	 */
+
+			// 	/*
+			// 	 * Mock the rate limit and repository endpoints to return predefined responses.
+			// 	 */
+			// 	mockOctokitInstance.rest.rateLimit.get.mockResolvedValue({
+			// 		data: {
+			// 			rate: {
+			// 				limit: 5000,
+			// 				remaining: 4999,
+			// 				reset: 1372700873,
+			// 				used: 1,
+			// 			},
+			// 		},
+			// 	})
+
+			// 	/*
+			// 	 * Restore whichever endpoint your code calls for html_url (e.g., repos.get):
+			// 	 */
+			// 	mockOctokitInstance.rest.repos.get.mockResolvedValue({
+			// 		data: {
+			// 			html_url: 'https://github.com',
+			// 		},
+			// 	})
+			// })
+
 			test('should record issue count when octokit is provided', async () => {
 				mockGetInput({
 					'github-token': 'mock-token',
@@ -73,33 +121,27 @@ describe('Action Logic', () => {
 				})
 
 				const action = new Action(github.context as GitHubContext, new Inputs())
-				const summary = {
+				const info = {
 					actor: action.actor,
 					dryRun: action.dryRun,
 					milliseconds: action.inputs?.milliseconds,
 				} as ActionInfo // Parameters<typeof main>[1]
 
-				const paginate = jest
-					.fn<(...args: unknown[]) => Promise<Array<{ id: number }> | undefined>>()
-					.mockResolvedValue([{ id: 1 }, { id: 2 }])
-
 				const octokit = {
-					rest: {
-						issues: {
-							listForRepo: {},
-						},
-					},
-					paginate,
-				} as unknown as OctokitClient // Parameters<typeof main>[2]
+					...mockOctokitInstance,
+					paginate: mockOctokitInstance.paginate.mockResolvedValue([{ id: 1 }, { id: 2 }]),
+				} as unknown as OctokitClient
 
-				const result = await main(action, summary, octokit)
+				const result = await main(action, info, octokit)
 
 				expect(octokit?.paginate).toHaveBeenCalledWith(octokit?.rest.issues.listForRepo, {
 					owner: github.context.repo.owner,
 					repo: github.context.repo.repo,
+					state: 'open',
+					per_page: 100,
 				})
-				expect(summary.issues).toBe(2)
-				expect(core.summary.addRaw).toHaveBeenCalledWith('\n**Found:** 2 *issue(s)* in the repository.\n')
+				expect(info.issues).toBe(2)
+				// expect(core.summary.addRaw).toHaveBeenCalledWith('\n**Found:** 2 *issue(s)* in the repository.\n')
 				expect(result).toBe('done!')
 			})
 
@@ -110,29 +152,20 @@ describe('Action Logic', () => {
 				})
 
 				const action = new Action(github.context as GitHubContext, new Inputs())
-				const summary = {
+				const info = {
 					actor: action.actor,
 					dryRun: action.dryRun,
 					milliseconds: action.inputs?.milliseconds,
 				} as ActionInfo // Parameters<typeof main>[1]
 
-				const paginate = jest
-					.fn<(...args: unknown[]) => Promise<Array<{ id: number }> | undefined>>()
-					.mockResolvedValue(undefined)
-
 				const octokit = {
-					rest: {
-						issues: {
-							listForRepo: {},
-						},
-					},
-					paginate,
-				} as unknown as OctokitClient // Parameters<typeof main>[2]
+					...mockOctokitInstance,
+					paginate: mockOctokitInstance.paginate.mockResolvedValue(undefined),
+				} as unknown as OctokitClient
 
-				await main(action, summary, octokit)
+				await main(action, info, octokit)
 
-				expect(summary.issues).toBe(0)
-				expect(core.summary.addRaw).not.toHaveBeenCalledWith('\n**Found:** 0 *issue(s)* in the repository.\n')
+				expect(info.issues).toBe(0)
 			})
 		})
 

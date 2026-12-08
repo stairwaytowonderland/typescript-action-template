@@ -25,8 +25,10 @@ export const actionMock = createAsyncMock()
  * @returns An object containing the mocked Action class.
  */
 export const actionRunMock = {
-	// Use `default: class Action` if you want to mock the Action class
-	// as a default export instead of a named export.
+	/*
+	 * Use `default: class Action` if you want to mock the Action class
+	 * as a default export instead of a named export.
+	 */
 	Action: class {
 		run = async () => actionMock()
 	},

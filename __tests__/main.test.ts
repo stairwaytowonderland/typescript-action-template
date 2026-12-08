@@ -13,10 +13,10 @@
  * is covered separately in __tests__/action.test.ts.
  */
 
-// Import Jest testing utilities
+/* Import Jest testing utilities */
 import { jest } from '@jest/globals'
 
-// Import mocked core and GitHub modules from fixtures
+/* Import mocked core and GitHub modules from fixtures */
 import * as core from '../__fixtures__/core.js'
 import { action } from '../__fixtures__/action.js'
 
@@ -26,10 +26,10 @@ import { action } from '../__fixtures__/action.js'
  * This ensures that the main module uses the mocked versions of its dependencies.
  */
 
-// Mock the core and GitHub modules before importing the main module.
+/* Mock the core and GitHub modules before importing the main module. */
 jest.unstable_mockModule('@actions/core', () => core)
 
-// Mock the Action class from the action module to control its behavior during tests
+/* Mock the Action class from the action module to control its behavior during tests */
 jest.unstable_mockModule('../src/action.js', () => action)
 
 /*
@@ -40,6 +40,19 @@ jest.unstable_mockModule('../src/action.js', () => action)
 
 const { run } = await import('../src/main.js')
 
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
+
 describe('Main Entry', () => {
 	let originalExitCode: typeof process.exitCode
 	let inputs: Record<string, string>
@@ -48,7 +61,9 @@ describe('Main Entry', () => {
 		originalExitCode = process.exitCode
 		process.exitCode = undefined
 
-		// Define the default inputs for the test
+		/*
+		 * Define the default inputs for the test
+		 */
 		inputs = {
 			milliseconds: '500',
 		}
@@ -65,27 +80,30 @@ describe('Main Entry', () => {
 			core.setOutput('time', new Date().toTimeString())
 			return 'done!'
 		})
-
-		// Mock process.stdout.write to prevent actual console output during tests
-		jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
 	})
 
 	afterEach(() => {
 		process.exitCode = originalExitCode
+		/* Clear any previous mocks to ensure a clean state for each test */
 		jest.clearAllMocks()
-		jest.resetAllMocks()
+		/* Restore any mocks or spies that were set up during the tests */
+		jest.restoreAllMocks()
 	})
 
 	test('should set correct output if action succeeds', async () => {
 		await run()
 
-		// Verify the time output was set.
-		// Use the nth call to verify the correct output was set.
-		// This ensures that the correct output was set in the correct order.
+		/*
+		 * Verify the time output was set.
+		 * Use the nth call to verify the correct output was set.
+		 * This ensures that the correct output was set in the correct order.
+		 */
 		expect(core.setOutput).toHaveBeenNthCalledWith(
 			1,
 			'time',
-			// Simple regex to match a time string in the format HH:MM:SS.
+			/*
+			 * Simple regex to match a time string in the format `HH:MM:SS`.
+			 */
 			expect.stringMatching(/^\d{2}:\d{2}:\d{2}/)
 		)
 	})

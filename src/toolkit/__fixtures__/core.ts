@@ -1,5 +1,8 @@
-import { jest } from '@jest/globals'
+/**
+ * Mock implementations for the @actions/core module functions.
+ */
 
+import { jest } from '@jest/globals'
 import type * as core from '@actions/core'
 
 /** Mocked core.debug function for testing purposes */
@@ -18,7 +21,6 @@ export const setOutput = jest.fn<typeof core.setOutput>()
 export const setFailed = jest.fn<typeof core.setFailed>()
 /** Mocked core.warning function for testing purposes */
 export const warning = jest.fn<typeof core.warning>()
-
 /**
  * Mocked summary object for testing purposes.
  *

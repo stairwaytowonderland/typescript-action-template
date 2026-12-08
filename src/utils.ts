@@ -4,7 +4,6 @@
  * @packageDocumentation
  * @category Utilities
  */
-
 /**
  * Sleeps for the specified number of milliseconds.
  *

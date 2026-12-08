@@ -14,7 +14,7 @@ function main(
 ): Promise<string | void>;
 ```
 
-Defined in: [src/action.ts:57](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L57)
+Defined in: [src/action.ts:71](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L71)
 
 Waits for the specified number of milliseconds as defined in the action's inputs.
 

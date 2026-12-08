@@ -6,7 +6,7 @@
 
 # Class: Action
 
-Defined in: [src/action.ts:169](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L169)
+Defined in: [src/action.ts:236](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L236)
 
 Main action class for the GitHub Action.
 
@@ -29,7 +29,7 @@ new Action(
 ): Action;
 ```
 
-Defined in: [src/action.ts:211](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L211)
+Defined in: [src/action.ts:279](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L279)
 
 Creates a new instance of the Action class.
 
@@ -53,7 +53,7 @@ Creates a new instance of the Action class.
 context: Context;
 ```
 
-Defined in: [src/action.ts:171](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L171)
+Defined in: [src/action.ts:238](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L238)
 
 The GitHub context object.
 
@@ -69,7 +69,7 @@ The GitHub context object.
 inputs?: Inputs;
 ```
 
-Defined in: [src/action.ts:173](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L173)
+Defined in: [src/action.ts:240](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L240)
 
 The action inputs provided to the GitHub Action.
 
@@ -81,7 +81,7 @@ The action inputs provided to the GitHub Action.
 dryRun: boolean = false;
 ```
 
-Defined in: [src/action.ts:175](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L175)
+Defined in: [src/action.ts:242](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L242)
 
 Indicates if the action should run in dry-run mode.
 
@@ -99,7 +99,7 @@ Indicates if the action should run in dry-run mode.
 get actor(): string;
 ```
 
-Defined in: [src/action.ts:221](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L221)
+Defined in: [src/action.ts:288](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L288)
 
 Returns the actor (user) who triggered the GitHub Action.
 
@@ -123,7 +123,7 @@ The actor (user) who triggered the GitHub Action.
 get repo(): SimpleRepository;
 ```
 
-Defined in: [src/action.ts:228](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L228)
+Defined in: [src/action.ts:294](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L294)
 
 Returns the repository associated with the GitHub Action.
 
@@ -149,7 +149,7 @@ The repository associated with the GitHub Action.
 run(): Promise<string | void>;
 ```
 
-Defined in: [src/action.ts:184](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L184)
+Defined in: [src/action.ts:250](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L250)
 
 Executes the main logic of the GitHub Action.
 

@@ -29,6 +29,7 @@ Contains the main logic for the GitHub Action
 | ------ | ------ |
 | [main](functions/main.md) | Waits for the specified number of milliseconds as defined in the action's inputs. |
 | [wait](functions/wait.md) | Waits for a number of milliseconds. |
+| [writeJobSummary](functions/writeJobSummary.md) | Writes the job summary to the GitHub Actions summary. |
 
 ## References
 

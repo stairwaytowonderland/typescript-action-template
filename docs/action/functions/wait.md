@@ -10,7 +10,7 @@
 function wait(milliseconds): Promise<string>;
 ```
 
-Defined in: [src/action.ts:122](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L122)
+Defined in: [src/action.ts:190](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L190)
 
 Waits for a number of milliseconds.
 

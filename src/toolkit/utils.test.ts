@@ -1,11 +1,26 @@
 /// <reference types="jest" />
 
-/**
+/* Import Jest testing utilities */
+import { jest } from '@jest/globals'
+
+/*
  * Import the source to be tested
  */
 
-// Import functions and classes
 import { normalizeOptional, kebabToCamel } from './utils.js'
+
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
 
 describe('Utilities', () => {
 	describe('normalizeOptional', () => {

@@ -58,5 +58,7 @@ export const run = async (): ReturnType<Action['run']> => {
 	return result
 }
 
-// Export the run function as the default export for external usage
+/*
+ * Export the run function as the default export for external usage
+ */
 export default run

@@ -1,18 +1,18 @@
 /// <reference types="jest" />
 
-// Import Jest testing utilities
+/* Import Jest testing utilities */
 import { jest } from '@jest/globals'
 
-// Import mocked GitHub module from fixtures
+/* Import mocked GitHub module from fixtures */
 import * as core from './__fixtures__/core.js'
 import * as github from './__fixtures__/github.js'
 
-// Import mocked Octokit utilities from the octokit.js module
+/* Import mocked Octokit utilities from the octokit.js module */
 import { mockRateLimitGet, mockPaginate } from './__utils__/octokit.js'
-// Import utility function to create a mocked Octokit client
+/* Import utility function to create a mocked Octokit client */
 import { mockOctokit } from './__utils__/mocks.js'
 
-/**
+/*
  * Import the source to be tested
  */
 
@@ -20,18 +20,32 @@ import type { GitHubContext, OctokitClient } from './types.js'
 import {
 	getAuth,
 	isOctokitAuthenticated,
-	searchIssuesAndPullRequests,
+	octokitRestSearch,
 	getIssueFromContext,
 	getPrFromContext,
+	type SearchItem,
 } from './api.js'
+
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
 
 describe('Octokit/API', () => {
 	const mockToken: string = 'mock-token'
 
 	afterEach(() => {
-		// Clear any previous mocks to ensure a clean state for each test
+		/* Clear any previous mocks to ensure a clean state for each test */
 		jest.clearAllMocks()
-		// Restore any mocks or spies that were set up during the tests
+		/* Restore any mocks or spies that were set up during the tests */
 		jest.restoreAllMocks()
 	})
 
@@ -68,14 +82,6 @@ describe('Octokit/API', () => {
 	})
 
 	describe('getAuth', () => {
-		afterEach(() => {
-			mockRateLimitGet.mockReset()
-			mockRateLimitGet.mockResolvedValue({
-				status: 200,
-				data: { rate: { limit: 5000 } },
-			})
-		})
-
 		test('returns an authenticated Octokit instance', async () => {
 			const authOctokit = await getAuth(mockToken)
 			expect(authOctokit).toBeDefined()
@@ -91,6 +97,7 @@ describe('Octokit/API', () => {
 			const result = await getAuth(undefined)
 			expect(coreWarningSpy).not.toHaveBeenCalled()
 			expect(result).toBeUndefined()
+			coreWarningSpy.mockRestore()
 		})
 
 		test('returns undefined if authentication fails', async () => {
@@ -133,7 +140,7 @@ describe('Utilities', () => {
 
 	describe('searchIssuesAndPullRequests', () => {
 		test('should return search results for a given query', async () => {
-			mockPaginate.mockResolvedValue([
+			mockPaginate.mockResolvedValueOnce([
 				{
 					node_id: '12345',
 					number: 1,
@@ -150,7 +157,11 @@ describe('Utilities', () => {
 				paginate: mockPaginate,
 			} as unknown as OctokitClient
 
-			const results = await searchIssuesAndPullRequests('repo:owner/repo is:issue', octokit)
+			const results = (await octokitRestSearch(
+				'issuesAndPullRequests',
+				{ q: 'repo:owner/repo is:issue' },
+				octokit
+			)) as unknown as SearchItem[]
 
 			expect(results).toHaveLength(1)
 			expect(results[0].node_id).toBe('12345')

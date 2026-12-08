@@ -5,6 +5,8 @@
 	"readme": "README.md",
 	"mergeReadme": true,
 	"out": "./docs",
+	"validation": { "notDocumented": true },
+	"excludeNotDocumented": false,
 	"plugin": ["typedoc-plugin-coverage", "typedoc-plugin-markdown"],
 	"disableSources": false,
 	"gitRevision": "main",

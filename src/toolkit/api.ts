@@ -8,13 +8,13 @@
 
 import * as core from '@actions/core'
 import * as github from '@actions/github'
-
+import type { operations } from '@octokit/openapi-types'
+import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'
 import type { GitHubContext, OctokitClient } from './types.js'
 
-/*
- * Utility functions for GitHub API interactions.
- */
-
+/* ========================================================
+ * Utility functions for GitHub API interactions
+ ======================================================= */
 /**
  * Checks if the provided Octokit client is authenticated for the given repository action.
  *
@@ -33,14 +33,13 @@ export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError
 		const msg = (err as Error).message
 		const status = (err as Error & { status?: number }).status
 		const causeMsg = `${JSON.stringify({ status, msg }, null, 2)}`
-		const statusMsg = `Octokit failed to authenticate with the GitHub API` as string
+		const statusMsg = 'Octokit failed to authenticate with the GitHub API' as string
 		;(err as Error).message = causeMsg
 		if (failOnError) throw new Error(statusMsg, { cause: err })
 		core.debug(statusMsg)
 		return false
 	}
 }
-
 /**
  * Retrieves an authenticated Octokit client using the provided GitHub token or the token from the action inputs.
  *
@@ -51,7 +50,7 @@ export async function isOctokitAuthenticated(octokit: OctokitClient, failOnError
  */
 export async function getAuth(token?: string): Promise<OctokitClient | undefined> {
 	if (!token?.trim()) {
-		const noTokenMsg = 'GitHub token is empty or missing ⚠️'
+		const noTokenMsg = 'GitHub token is empty or missing'
 		if (token !== undefined) core.warning(noTokenMsg)
 		return undefined
 	}
@@ -60,11 +59,9 @@ export async function getAuth(token?: string): Promise<OctokitClient | undefined
 	if (!isAuthenticated) return undefined
 	return octokit
 }
-
-/*
+/* ==================================================
  * GitHub context payload utility functions.
- */
-
+ ================================================== */
 /**
  * Get the issue object from the GitHub context payload.
  *
@@ -72,7 +69,6 @@ export async function getAuth(token?: string): Promise<OctokitClient | undefined
  * @returns The issue object from the GitHub context payload, or undefined if not present.
  */
 export const getIssueFromContext = (context: GitHubContext = github.context) => context.payload.issue
-
 /**
  * Get the pull request object from the GitHub context payload.
  *
@@ -81,15 +77,20 @@ export const getIssueFromContext = (context: GitHubContext = github.context) => 
  */
 export const getPrFromContext = (context: GitHubContext = github.context) => context.payload.pull_request
 
-/*
+/* ========================================================
  * REST API related types and functions
- * Provides types and functions for interacting with the GitHub REST API.
- */
-
+ * Provides types and functions for interacting with
+ * the GitHub REST API.
+ ======================================================= */
 /**
- * Represents a single search result item from the GitHub API.
+ * Represents a single (simple) search result item from the GitHub API.
+ *
+ * > [!NOTE]
+ * >
+ * > Not all fields from the GitHub API search result item are included; only the essential ones are represented,
+ * > e.g. node ID, number, labels, title, URLs, and creation date.
  */
-export interface SearchItem {
+export type SearchItem = {
 	/** The unique node ID of the search result item. */
 	node_id: string
 	/** The issue or pull request number. */
@@ -108,20 +109,39 @@ export interface SearchItem {
 	/** The date and time when the issue or pull request was created. */
 	created_at: Date
 }
-
 /**
- * Searches for issues and pull requests based on the provided query using the GitHub REST API.
- * Returns a list of search result items matching the query.
+ * Executes a search query against the specified GitHub REST API search endpoint.
+ *
+ * The `opts` parameter contains the search query options:
+ *
+ * ```ts
+ * opts: {
+ *   q: string,
+ *   sort?: "indexed" | undefined,
+ *   order?: "asc" | "desc" | undefined,
+ *   per_page?: number | undefined,
+ *   page?: number | undefined
+ * }
+ * ```
  *
  * @remarks
- * **See also:**  https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-issues-and-pull-requests
+ * **See also:** https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10
  *
- * @param query The search query string used to find issues and pull requests.
+ * @param endpoint The name of the search endpoint to use (e.g., 'issuesAndPullRequests').
+ * @param opts The search query parameters used to find issues and pull requests. (e.g., `{ q: 'repo:owner/repo is:issue' }`)
  * @param octokit The Octokit client instance used to interact with the GitHub REST API.
  * @returns A promise that resolves to an array of search result items matching the query.
  */
-export const searchIssuesAndPullRequests = async (query: string, octokit: OctokitClient): Promise<SearchItem[]> =>
-	(await octokit.paginate(octokit.rest.search.issuesAndPullRequests, {
-		q: query,
-		per_page: 100,
-	})) as unknown as SearchItem[]
+export const octokitRestSearch = async (
+	endpoint: keyof typeof octokit.rest.search,
+	opts: operations['search/code']['parameters']['query'],
+	octokit: OctokitClient
+): Promise<RestEndpointMethodTypes['search'][typeof endpoint]['response']['data']['items']> => {
+	core.debug(`Executing global search query: \x1b[37;7m${opts.q}\x1b[0m`)
+	core.debug(`Search web url: \x1b[4mhttps://github.com/issues/search?q=${encodeURIComponent(opts.q)}\x1b[0m`)
+	return await octokit.paginate(octokit.rest.search[endpoint], {
+		...opts,
+		q: opts.q,
+		per_page: opts.per_page ?? 100,
+	})
+}

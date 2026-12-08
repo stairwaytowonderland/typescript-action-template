@@ -10,7 +10,7 @@
 type AnyFunction = (...args) => unknown;
 ```
 
-Defined in: [src/toolkit/types.ts:42](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L42)
+Defined in: [src/toolkit/types.ts:72](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L72)
 
 Represents any function type.
 

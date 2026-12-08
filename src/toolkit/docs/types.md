@@ -16,7 +16,7 @@ Toolkit types for the GitHub Action.
 type AnyFunction = (...args) => unknown;
 ```
 
-Defined in: [src/toolkit/types.ts:42](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L42)
+Defined in: [src/toolkit/types.ts:72](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L72)
 
 Represents any function type.
 
@@ -38,7 +38,7 @@ Represents any function type.
 type DataOnly<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:56](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L56)
+Defined in: [src/toolkit/types.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L85)
 
 Extracts only the data properties (non-function properties) from a type.
 
@@ -66,7 +66,7 @@ Using NonNullable ensures that optional function properties
 type DataOnlyAllRequired<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]-?: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:68](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L68)
+Defined in: [src/toolkit/types.ts:96](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L96)
 
 Extracts only the data properties (non-function properties) from a type and makes them non-optional.
 
@@ -84,15 +84,79 @@ Similar to [DataOnly](#dataonly), but also removes optional modifiers from the p
 
 ***
 
+### DataOnlyNonNullable
+
+```ts
+type DataOnlyNonNullable<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: NonNullable<T[K]> };
+```
+
+Defined in: [src/toolkit/types.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L118)
+
+Extracts only the data properties (non-function properties) from a type, and makes them non-nullable.
+
+Similar to [DataOnly](#dataonly), but also ensures that all properties are non-nullable.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-2"></a> `T` |
+
+#### Remarks
+
+**See also:** [AnyFunction](#anyfunction)
+
+***
+
+### DataOnlyNonUndefined
+
+```ts
+type DataOnlyNonUndefined<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: Exclude<T[K], undefined> };
+```
+
+Defined in: [src/toolkit/types.ts:107](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L107)
+
+Extracts only the data properties (non-function properties) from a type, and excludes undefined values.
+
+Similar to [DataOnly](#dataonly), but excludes `undefined` from the property types.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-3"></a> `T` |
+
+#### Remarks
+
+**See also:** [AnyFunction](#anyfunction)
+
+***
+
 ### FlatObject
 
 ```ts
 type FlatObject = Record<string, Primitive>;
 ```
 
-Defined in: [src/toolkit/types.ts:37](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L37)
+Defined in: [src/toolkit/types.ts:61](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L61)
 
 Represents a flat object with string keys and primitive values.
+
+#### Remarks
+
+**See also:** [Primitive](#primitive)
+
+***
+
+### FlatObjectNonNullable
+
+```ts
+type FlatObjectNonNullable = Record<string, NonNullable<Primitive>>;
+```
+
+Defined in: [src/toolkit/types.ts:68](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L68)
+
+Represents a flat object with string keys and non-nullable primitive values.
 
 #### Remarks
 
@@ -106,7 +170,7 @@ Represents a flat object with string keys and primitive values.
 type GitHubContext = typeof Context;
 ```
 
-Defined in: [src/toolkit/types.ts:14](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L14)
+Defined in: [src/toolkit/types.ts:13](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L13)
 
 Represents the GitHub context object provided by the `@actions/github` library.
 
@@ -118,7 +182,7 @@ Represents the GitHub context object provided by the `@actions/github` library.
 type GitHubRepo = Partial<GitHubContext["repo"]>;
 ```
 
-Defined in: [src/toolkit/types.ts:19](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L19)
+Defined in: [src/toolkit/types.ts:17](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L17)
 
 Represents the GitHub context object provided by the `@actions/github` library.
 
@@ -130,7 +194,7 @@ Represents the GitHub context object provided by the `@actions/github` library.
 type OctokitClient = ReturnType<typeof getOctokit>;
 ```
 
-Defined in: [src/toolkit/types.ts:24](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L24)
+Defined in: [src/toolkit/types.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L21)
 
 Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
 
@@ -142,6 +206,40 @@ Represents the Octokit client returned by the `getOctokit` function from the `@a
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
 ```
 
-Defined in: [src/toolkit/types.ts:29](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L29)
+Defined in: [src/toolkit/types.ts:54](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L54)
 
 Represents a primitive value in TypeScript.
+
+#### Examples
+
+```ts
+const value: Primitive = 'hello'
+const value2: Primitive = 42
+const value3: Primitive = true
+const value4: Primitive = null
+const value5: Primitive = undefined
+```
+
+```ts
+const obj: Record<string, Primitive> = {
+  key1: 'value',
+  key2: 123,
+  key3: true
+}
+```
+
+#### Remarks
+
+> [!NOTE]
+>
+> Using `Record<string, Primitive>` (second example) is useful when you
+> want to restrict values to only primitive types and avoid nested objects or arrays.
+
+> [!TIP]
+>
+> To ensure that all the values are non-nullable (i.e. none of the values are null or undefined),
+> instead of `Record<string, Primitive>` (second example), use the following:
+>
+> ```ts
+> Record<string, NonNullable<Primitive>>
+> ```

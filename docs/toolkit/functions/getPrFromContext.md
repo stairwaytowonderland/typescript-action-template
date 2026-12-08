@@ -17,7 +17,7 @@ function getPrFromContext(context?):
   | undefined;
 ```
 
-Defined in: [src/toolkit/api.ts:82](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L82)
+Defined in: [src/toolkit/api.ts:78](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L78)
 
 Get the pull request object from the GitHub context payload.
 

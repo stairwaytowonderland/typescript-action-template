@@ -6,13 +6,77 @@
  * @packageDocumentation
  */
 
-import type { GitHubContext, GitHubRepo, DataOnlyAllRequired, FlatObject } from './types.js'
+import type { GitHubContext, GitHubRepo, DataOnly, FlatObject } from './types.js'
 import { normalizeOptional } from './utils.js'
 
-/*
+/* ========================================================
  * Action related
+ ======================================================= */
+/**
+ * Represents a flattened view of the GitHub Action configuration and repository information.
+ *
+ * Combines the action configuration, repository information, and flattened object structure into a single type.
+ *
+ * > [!NOTE]
+ * >
+ * > The full *extends* clause of `FlatAction` ...
+ * >
+ * > ```ts
+ * > DataOnly<
+ * >   Omit<ActionConfig, 'context' | 'repo'> & Omit<ActionRepository, 'fullName'> & FlatObject
+ * > >
+ * > ```
+ * >
+ * > > [!TIP]
+ * > >
+ * > > To ensure all values are non-nullable, either:
+ * > > 1. use `DataOnlyNonNullable<FlatAction>` to ensure all data properties are non-nullable.
+ * > >     ```ts
+ * > >     type FlatActionNonNullable = DataOnlyNonNullable<FlatAction>
+ * > >     ```
+ * > > 1. use `FlatObjectNonNullable` (instead of, or in conjunction with `FlatObject`)
+ * > >     ```ts
+ * > >     interface FlatActionNonNullable extends FlatAction & FlatObjectNonNullable {
+ * > >       fullName?: string
+ * > >     }
+ * > >     ```
+ * > > 1. add `& Record<string, NonNullable<Primitive>>` to the *extends* clause.
+ * > >     ```ts
+ * > >     interface FlatActionNonNullable extends FlatAction & Record<string, NonNullable<Primitive>> {
+ * > >       fullName?: string
+ * > >     }
+ * > >     ```
+ * > > 1. create a new derived type (or interface) that enforces non-nullable values:
+ * > >     ```ts
+ * > >     // Type alias
+ * > >     type FlatActionNonNullable = FlatAction & FlatObjectNonNullable & {
+ * > >       fullName?: string
+ * > >     }
+ * > >
+ * > >     // Interface approach using Record<string, NonNullable<Primitive>>
+ * > >     interface FlatActionNonNullableAlt extends FlatAction {
+ * > >       [key: string]: NonNullable<Primitive>
+ * > >       fullName?: string
+ * > >     }
+ * > >     ```
+ *
+ * @remarks
+ * **See also:**
+ *
+ * - {@link FlatObject}
+ * - {@link ActionConfig}
+ * - {@link ActionRepository}
  */
-
+export interface FlatAction extends DataOnly<
+	Omit<ActionConfig, 'context' | 'repo'> & Omit<ActionRepository, 'fullName'> & FlatObject
+> {
+	/** The full repository name in the format 'owner/repo'. */
+	fullName?: string
+	/** The repository owner. */
+	// owner: string | undefined
+	/** The repository name without the owner. */
+	// repo: string | undefined
+}
 /**
  * Represents the dry-run configuration for a GitHub Action.
  */
@@ -20,7 +84,6 @@ export interface DryRun {
 	/** Indicates if the action should run in dry-run mode. */
 	dryRun: boolean
 }
-
 /**
  * Represents the configuration for a GitHub Action that includes a `run` method.
  */
@@ -32,7 +95,6 @@ export interface ActionRun extends DryRun {
 	 */
 	run(): Promise<unknown>
 }
-
 /**
  * Represents the base configuration for a GitHub Actions run.
  */
@@ -52,7 +114,6 @@ export interface ActionConfig extends DryRun {
 	/** The actor (user) who triggered the GitHub Action. */
 	actor: string
 }
-
 /**
  * Represents the non-nullable action inputs for the GitHub Action.
  */
@@ -63,39 +124,38 @@ export abstract class ActionInputs implements DryRun {
 	dryRun: boolean = false
 	/** The GitHub token for authentication. */
 	token?: string
-
 	/** The list of sensitive input keys that should be sanitized. */
 	readonly #_sensitiveKeys: string[] = []
-
 	/**
 	 * The list of sensitive input keys that should be sanitized.
 	 */
 	static readonly DEFAULT_SENSITIVE_KEYS: string[] = ['token']
-
 	/**
 	 * Defines the behavior for handling safe input keys.
 	 * - 'merge': Merge the provided sensitive keys with the default ones.
 	 * - 'override': (Not implemented) Override the default sensitive keys with the provided ones.
 	 */
 	static readonly SAFE_INPUT_BEHAVIOR: 'merge' | 'override' = 'merge'
-
 	/**
 	 * Constructs an instance of the ActionInputs class with the provided raw inputs.
 	 *
 	 * @param inputs The raw action inputs to be sanitized and stored.
 	 */
 	constructor(inputs?: Record<string, unknown>, sensitiveKeys?: string[]) {
-		// Initialize the action inputs if needed
+		/*
+		 * Initialize the action inputs if needed
+		 */
 		if (inputs) {
 			Object.assign(this, inputs)
 		}
 
-		// Initialize the sensitive keys if provided
+		/*
+		 * Initialize the sensitive keys if provided
+		 */
 		if (sensitiveKeys) {
 			this.#_sensitiveKeys.push(...sensitiveKeys)
 		}
 	}
-
 	/**
 	 * Returns the action inputs with the specified keys removed.
 	 *
@@ -104,11 +164,10 @@ export abstract class ActionInputs implements DryRun {
 	 */
 	safeInputs<K extends keyof ActionInputs>(...keys: K[]): ReturnType<typeof ActionInputs.safe> {
 		const sensitiveKeys: (string | K)[] = []
-
 		/**
 		 * Merge the default sensitive keys, instance-specific sensitive keys, and the provided keys.
 		 *
-		 * SAFE_INPUT_BEHAVIOR: merge
+		 * * SAFE_INPUT_BEHAVIOR: merge
 		 */
 		const mergedKeys = [
 			...new Set([
@@ -118,8 +177,7 @@ export abstract class ActionInputs implements DryRun {
 			]),
 		]
 		sensitiveKeys.push(...mergedKeys)
-
-		/**
+		/*
 		 * SAFE_INPUT_BEHAVIOR: override
 		 */
 		/* const sensitiveKeys =
@@ -131,21 +189,18 @@ export abstract class ActionInputs implements DryRun {
 
 		return ActionInputs.safe(this, ...sensitiveKeys)
 	}
-
 	/**
 	 * @returns An array of sensitive input keys for this instance.
 	 */
 	getSensitiveKeys(): string[] {
 		return [...new Set([...(this.constructor as typeof ActionInputs).DEFAULT_SENSITIVE_KEYS, ...this.#_sensitiveKeys])]
 	}
-
 	/**
 	 * @returns A string representation of the action inputs with sensitive keys removed.
 	 */
 	toString() {
 		return JSON.stringify(this.safeInputs())
 	}
-
 	/**
 	 * Filters out specified keys from the action inputs object.
 	 *
@@ -159,15 +214,21 @@ export abstract class ActionInputs implements DryRun {
 	 * @returns A new object with the specified keys removed from the inputs.
 	 */
 	static safe = <K extends keyof ActionInputs>(inputs?: ActionInputs, ...keys: K[]): Omit<ActionInputs, K> => {
-		// Fallback to an empty object right away
+		/*
+		 * Fallback to an empty object right away
+		 */
 		const source = inputs ?? ({} as ActionInputs)
 
-		// Optimization: If no keys are passed, return the shallow copy immediately
+		/*
+		 * Optimization: If no keys are passed, return the shallow copy immediately
+		 */
 		if (keys.length === 0) {
 			return { ...source } as unknown as Omit<ActionInputs, K>
 		}
 
-		// Filter keys linearly
+		/*
+		 * Filter keys linearly
+		 */
 		const cleanInputs = Object.keys(source).reduce(
 			(acc, key) => {
 				if (!keys.includes(key as K)) {
@@ -181,11 +242,9 @@ export abstract class ActionInputs implements DryRun {
 		return cleanInputs as unknown as Omit<ActionInputs, K>
 	}
 }
-
-/*
+/* ========================================================
  * Repository related
- */
-
+ ======================================================= */
 /**
  * Represents basic information about a GitHub repository.
  *
@@ -193,6 +252,7 @@ export abstract class ActionInputs implements DryRun {
  *
  * @remarks
  * **See also:**
+ *
  * - {@link GitHubContext}
  *
  * **More information:**
@@ -201,18 +261,22 @@ export abstract class ActionInputs implements DryRun {
  */
 export interface SimpleRepository extends GitHubRepo {
 	/** The full repository name in the format "owner/repo". */
-	fullName?: string
+	get fullName(): string | undefined
 }
-
 /**
  * Provides methods to parse and normalize repository information from various sources.
+ *
+ * @example
+ * new ActionRepository('owner/repo') // => { owner: 'owner', repo: 'repo' }
+ * new ActionRepository('repo') // => { owner: undefined, repo: 'repo' }
+ * new ActionRepository('owner/') // => { owner: 'owner', repo: undefined }
+ * new ActionRepository({ repo: 'owner/repo' }) // => { owner: 'owner', repo: 'repo' }
  */
 export class ActionRepository implements SimpleRepository {
 	/** The repository name. */
 	repo?: string
 	/** The repository owner. */
 	owner?: string
-
 	/**
 	 * The full repository name in the format "owner/repo".
 	 * Dynamically updates if the name or owner changes.
@@ -224,12 +288,10 @@ export class ActionRepository implements SimpleRepository {
 		// }
 		// return ''
 	}
-
 	/**
 	 * Initializes an ActionRepository instance with default values.
 	 */
 	constructor()
-
 	/**
 	 * Initializes an ActionRepository instance with the specified repository name and owner.
 	 *
@@ -237,26 +299,23 @@ export class ActionRepository implements SimpleRepository {
 	 * @param owner The repository owner (optional if name contains a slash).
 	 */
 	constructor(name?: string, owner?: string)
-
 	/**
 	 * Initializes an ActionRepository instance from an existing SimpleRepository object.
 	 *
 	 * @param repo The SimpleRepository object containing repository information.
 	 */
 	constructor(repo: SimpleRepository)
-
-	// Main constructor implementation handling all overloads.
-	// Examples:
-	// - new ActionRepository('owner/repo') => { owner: 'owner', repo: 'repo' }
-	// - new ActionRepository('repo') => { owner: undefined, repo: 'repo' }
-	// - new ActionRepository('owner/') => { owner: 'owner', repo: undefined }
-	// - new ActionRepository({ repo: 'owner/repo' }) => { owner: 'owner', repo: 'repo' }
+	/*
+	 * Main constructor implementation handling all overloads.
+	 */
 	constructor(repoOrName?: string | SimpleRepository, owner?: string) {
 		if (typeof repoOrName === 'string') {
 			const repo = repoOrName.trim()
 
-			// Reject slash-only values before parsing so we do not interpret them as a valid
-			// owner/repo pair or repo name. A bare '/' is not a meaningful repository input.
+			/*
+			 * Reject slash-only values before parsing so we do not interpret them as a valid
+			 * owner/repo pair or repo name. A bare '/' is not a meaningful repository input.
+			 */
 			if (!repo || repo === '/') {
 				this.owner = undefined
 				this.repo = undefined
@@ -266,50 +325,62 @@ export class ActionRepository implements SimpleRepository {
 			const repoParts = repo.split('/').filter(Boolean)
 			const explicitOwner = owner?.trim()
 
-			// 1. If an explicit owner argument is passed, it always wins.
-			// Example: new ActionRepository('repo', 'octocat') => { owner: 'octocat', repo: 'repo' }
+			/*
+			 * 1. If an explicit owner argument is passed, it always wins.
+			 * Example: new ActionRepository('repo', 'octocat') => { owner: 'octocat', repo: 'repo' }
+			 */
 			if (explicitOwner) {
 				this.owner = explicitOwner
 				this.repo = repoParts[0]
 				return
 			}
 
-			// 2. If the value ends with a trailing slash, treat it as owner-only.
-			// Example: new ActionRepository('octocat/') => { owner: 'octocat', repo: undefined }
+			/*
+			 * 2. If the value ends with a trailing slash, treat it as owner-only.
+			 * Example: new ActionRepository('octocat/') => { owner: 'octocat', repo: undefined }
+			 */
 			if (repo.endsWith('/')) {
 				this.owner = repoParts[0]
 				this.repo = undefined
 				return
 			}
 
-			// 3. If a slash exists in the middle of the value, split owner and repo.
-			// Example: new ActionRepository('octocat/hello-world') => { owner: 'octocat', repo: 'hello-world' }
+			/*
+			 * 3. If a slash exists in the middle of the value, split owner and repo.
+			 * Example: new ActionRepository('octocat/hello-world') => { owner: 'octocat', repo: 'hello-world' }
+			 */
 			if (repoParts.length > 1) {
 				this.owner = repoParts[0]
 				this.repo = repoParts.slice(1).join('/')
 				return
 			}
 
-			// 4. Otherwise, the value is a repo name without an explicit owner.
-			// Example: new ActionRepository('hello-world') => { owner: undefined, repo: 'hello-world' }
+			/*
+			 * 4. Otherwise, the value is a repo name without an explicit owner.
+			 * Example: new ActionRepository('hello-world') => { owner: undefined, repo: 'hello-world' }
+			 */
 			this.owner = undefined
 			this.repo = repoParts[0]
 		} else if (repoOrName) {
 			const repoOwner = repoOrName.owner?.trim()
 			const repoName = repoOrName.repo?.trim()
 
-			// Reject empty or slash-only values before any owner/repo splitting so '/' cannot be
-			// mistaken for a meaningful repository string. This keeps the later parsing logic
-			// focused on actual owner/repo pairs instead of placeholder values.
+			/*
+			 * Reject empty or slash-only values before any owner/repo splitting so '/' cannot be
+			 * mistaken for a meaningful repository string. This keeps the later parsing logic
+			 * focused on actual owner/repo pairs instead of placeholder values.
+			 */
 			if (!repoOwner && (!repoName || repoName === '/')) {
 				this.owner = undefined
 				this.repo = undefined
 				return
 			}
 
-			// If no owner is supplied and the repo string already contains an owner/repo pair,
-			// split it into the correct fields before later logic concatenates them again.
-			// Example: { repo: 'octocat/hello-world' } => { owner: 'octocat', repo: 'hello-world' }
+			/*
+			 * If no owner is supplied and the repo string already contains an owner/repo pair,
+			 * split it into the correct fields before later logic concatenates them again.
+			 * Example: { repo: 'octocat/hello-world' } => { owner: 'octocat', repo: 'hello-world' }
+			 */
 			if (!repoOwner && repoName?.includes('/')) {
 				const [parsedOwner, ...rest] = repoName.split('/').filter(Boolean)
 				this.owner = normalizeOptional(parsedOwner?.trim())
@@ -317,14 +388,15 @@ export class ActionRepository implements SimpleRepository {
 				return
 			}
 
-			// If the repository string does not contain a slash or the owner is provided,
-			// assign the owner and repository name to the instance.
-			// Example: owner = 'octocat', repo = 'hello-world'
+			/*
+			 * If the repository string does not contain a slash or the owner is provided,
+			 * assign the owner and repository name to the instance.
+			 * Example: owner = 'octocat', repo = 'hello-world'
+			 */
 			this.owner = normalizeOptional(repoOwner)
 			this.repo = normalizeOptional(repoName)
 		}
 	}
-
 	/**
 	 * Parses the repository owner and name from a GitHub API URL and updates the instance accordingly.
 	 *
@@ -341,7 +413,6 @@ export class ActionRepository implements SimpleRepository {
 
 		return this
 	}
-
 	/**
 	 * Updates the repository owner and name based on the provided GitHub Actions context.
 	 *
@@ -354,30 +425,3 @@ export class ActionRepository implements SimpleRepository {
 		return this
 	}
 }
-
-/*
- * General / Miscellaneous
- */
-
-/**
- * Represents a flattened view of the GitHub Action configuration and repository information.
- *
- * Combines the action configuration, repository information, and flattened object structure into a single type.
- *
- * Defined alongside {@link ActionConfig} and {@link ActionRepository} to avoid circular references.
- *
- * @interface
- *
- * @remarks
- * **See also:**
- * - {@link FlatObject}
- * - {@link GitHubContext}
- * - {@link DataOnlyAllRequired}
- *
- * @property {string} dryRun - Indicates if the action should run in dry-run mode.
- * @property {string} actor - The actor (user) who triggered the GitHub Action.
- * @property {string} owner - The owner of the repository.
- * @property {string} repo - The name of the repository.
- * @property {string} fullName - The full name of the repository (e.g., "owner/repo").
- */
-export type FlatAction = DataOnlyAllRequired<Omit<ActionConfig, 'context' | 'repo'> & ActionRepository & FlatObject>

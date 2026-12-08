@@ -10,7 +10,7 @@
 type DataOnly<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:56](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L56)
+Defined in: [src/toolkit/types.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L85)
 
 Extracts only the data properties (non-function properties) from a type.
 

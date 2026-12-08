@@ -1,15 +1,31 @@
 /// <reference types="jest" />
 
-// Import mocked GitHub module from fixtures
+/* Import Jest testing utilities */
+import { jest } from '@jest/globals'
+
+/* Import mocked GitHub module from fixtures */
 import * as github from './__fixtures__/github.js'
 import { MockActionInputs } from './__fixtures__/action.js'
 
-/**
+/*
  * Import the source to be tested
  */
 
 import type { GitHubContext } from './types.js'
 import { ActionRepository, type SimpleRepository } from './action.js'
+
+/*
+ * Mock process.stdout.write to prevent actual console output during tests
+ */
+const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
+/* Cleanup after all tests */
+// prettier-ignore
+afterAll(() => { // codespell:ignore afterall
+	/*
+	 * Restore the original process.stdout.write implementation after tests
+	 */
+	writeSpy.mockRestore()
+})
 
 describe('Action Setup', () => {
 	describe('ActionInputs', () => {
@@ -106,13 +122,13 @@ describe('Action Setup', () => {
 			expect(new ActionRepository('').repo).toBeUndefined()
 			expect(new ActionRepository('/').owner).toBeUndefined()
 			expect(new ActionRepository('/').repo).toBeUndefined()
-			expect(new ActionRepository({}).owner).toBeUndefined()
-			expect(new ActionRepository({ repo: '/' }).owner).toBeUndefined()
-			expect(new ActionRepository({ repo: '/' }).repo).toBeUndefined()
+			expect(new ActionRepository({} as SimpleRepository).owner).toBeUndefined()
+			expect(new ActionRepository({ repo: '/' } as SimpleRepository).owner).toBeUndefined()
+			expect(new ActionRepository({ repo: '/' } as SimpleRepository).repo).toBeUndefined()
 		})
 
 		test('normalizes a full repo string when owner is omitted', () => {
-			const repo = new ActionRepository({ repo: 'stairwaytowonderland/add-to-project' })
+			const repo = new ActionRepository({ repo: 'stairwaytowonderland/add-to-project' } as SimpleRepository)
 			expect(repo).toEqual({
 				owner: 'stairwaytowonderland',
 				repo: 'add-to-project',
@@ -121,7 +137,7 @@ describe('Action Setup', () => {
 		})
 
 		test('normalizes owner-only repo input without duplicating the owner', async () => {
-			const repo = new ActionRepository({ repo: 'stairwaytowonderland/' }) as SimpleRepository
+			const repo = new ActionRepository({ repo: 'stairwaytowonderland/' } as SimpleRepository) as SimpleRepository
 			expect(repo).toEqual({
 				owner: 'stairwaytowonderland',
 				repo: undefined,
