@@ -105,7 +105,7 @@ describe('Action Logic', () => {
 			// 	})
 
 			// 	/*
-			// 	 * Restore whichever endpoint your code calls for html_url (e.g., repos.get):
+			//  * Restore whichever endpoint your code calls for html_url (e.g. repos.get):
 			// 	 */
 			// 	mockOctokitInstance.rest.repos.get.mockResolvedValue({
 			// 		data: {

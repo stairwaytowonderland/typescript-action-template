@@ -148,7 +148,7 @@ export const main = async (action: Action, info: ActionInfo, octokit?: OctokitCl
  *
  * > [!NOTE]
  * >
- * > `ActionInfo` **needs to be an interface** so {@link FlatAction} behavior is properly enforced.
+ * > `ActionInfo` **needs to be an interface** (i.e. not a type alias) so {@link FlatAction} behavior is properly enforced.
  *
  * @remarks
  * **See also:** {@link FlatAction}
@@ -157,7 +157,7 @@ export const main = async (action: Action, info: ActionInfo, octokit?: OctokitCl
  * @property {string} actor - The actor (user) who triggered the GitHub Action.
  * @property {string} owner - The owner of the repository.
  * @property {string} repo - The name of the repository.
- * @property {string} fullName - The full name of the repository (e.g., "owner/repo").
+ * @property {string} fullName - The full name of the repository (e.g. "owner/repo").
  */
 export interface ActionInfo extends FlatAction {
 	/*
@@ -226,7 +226,7 @@ export function writeJobSummary(info: ActionInfo, context: GitHubContext): void 
 }
 
 /*
- * STEP 5: Define the main action class and internal interfaces
+ * STEP 5: Define the main action class
  * ========================================================
  * The main action configuration class doesn't need to be modified,
  * as it's the base configuration class for setting up the GitHub Action.
@@ -298,6 +298,7 @@ export class Action implements ActionConfig, ActionRun {
 		return new ActionRepository(this.context.repo as SimpleRepository) as SimpleRepository
 	}
 }
+
 /*
  * Export the main action function as the default export.
  */

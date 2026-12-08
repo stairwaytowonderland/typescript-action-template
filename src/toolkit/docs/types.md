@@ -16,7 +16,7 @@ Toolkit types for the GitHub Action.
 type AnyFunction = (...args) => unknown;
 ```
 
-Defined in: [src/toolkit/types.ts:72](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L72)
+Defined in: [src/toolkit/types.ts:75](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L75)
 
 Represents any function type.
 
@@ -38,7 +38,7 @@ Represents any function type.
 type DataOnly<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L85)
+Defined in: [src/toolkit/types.ts:88](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L88)
 
 Extracts only the data properties (non-function properties) from a type.
 
@@ -66,7 +66,7 @@ Using NonNullable ensures that optional function properties
 type DataOnlyAllRequired<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]-?: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:96](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L96)
+Defined in: [src/toolkit/types.ts:99](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L99)
 
 Extracts only the data properties (non-function properties) from a type and makes them non-optional.
 
@@ -90,7 +90,7 @@ Similar to [DataOnly](#dataonly), but also removes optional modifiers from the p
 type DataOnlyNonNullable<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: NonNullable<T[K]> };
 ```
 
-Defined in: [src/toolkit/types.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L118)
+Defined in: [src/toolkit/types.ts:121](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L121)
 
 Extracts only the data properties (non-function properties) from a type, and makes them non-nullable.
 
@@ -114,7 +114,7 @@ Similar to [DataOnly](#dataonly), but also ensures that all properties are non-n
 type DataOnlyNonUndefined<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: Exclude<T[K], undefined> };
 ```
 
-Defined in: [src/toolkit/types.ts:107](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L107)
+Defined in: [src/toolkit/types.ts:110](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L110)
 
 Extracts only the data properties (non-function properties) from a type, and excludes undefined values.
 
@@ -138,7 +138,7 @@ Similar to [DataOnly](#dataonly), but excludes `undefined` from the property typ
 type FlatObject = Record<string, Primitive>;
 ```
 
-Defined in: [src/toolkit/types.ts:61](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L61)
+Defined in: [src/toolkit/types.ts:64](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L64)
 
 Represents a flat object with string keys and primitive values.
 
@@ -154,7 +154,7 @@ Represents a flat object with string keys and primitive values.
 type FlatObjectNonNullable = Record<string, NonNullable<Primitive>>;
 ```
 
-Defined in: [src/toolkit/types.ts:68](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L68)
+Defined in: [src/toolkit/types.ts:71](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L71)
 
 Represents a flat object with string keys and non-nullable primitive values.
 
@@ -170,7 +170,7 @@ Represents a flat object with string keys and non-nullable primitive values.
 type GitHubContext = typeof Context;
 ```
 
-Defined in: [src/toolkit/types.ts:13](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L13)
+Defined in: [src/toolkit/types.ts:12](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L12)
 
 Represents the GitHub context object provided by the `@actions/github` library.
 
@@ -182,9 +182,45 @@ Represents the GitHub context object provided by the `@actions/github` library.
 type GitHubRepo = Partial<GitHubContext["repo"]>;
 ```
 
-Defined in: [src/toolkit/types.ts:17](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L17)
+Defined in: [src/toolkit/types.ts:16](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L16)
 
 Represents the GitHub context object provided by the `@actions/github` library.
+
+***
+
+### Identity
+
+```ts
+type Identity<T> = T;
+```
+
+Defined in: [src/toolkit/types.ts:24](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L24)
+
+Identity type that returns the type itself.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-4"></a> `T` |
+
+***
+
+### KnownKeys
+
+```ts
+type KnownKeys<T> = { [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K] };
+```
+
+Defined in: [src/toolkit/types.ts:127](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L127)
+
+Extracts the known keys from a type, excluding index signatures.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-5"></a> `T` |
 
 ***
 
@@ -194,7 +230,7 @@ Represents the GitHub context object provided by the `@actions/github` library.
 type OctokitClient = ReturnType<typeof getOctokit>;
 ```
 
-Defined in: [src/toolkit/types.ts:21](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L21)
+Defined in: [src/toolkit/types.ts:20](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L20)
 
 Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
 
@@ -206,7 +242,7 @@ Represents the Octokit client returned by the `getOctokit` function from the `@a
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
 ```
 
-Defined in: [src/toolkit/types.ts:54](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L54)
+Defined in: [src/toolkit/types.ts:57](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L57)
 
 Represents a primitive value in TypeScript.
 
@@ -243,3 +279,40 @@ const obj: Record<string, Primitive> = {
 > ```ts
 > Record<string, NonNullable<Primitive>>
 > ```
+
+***
+
+### UnionMap
+
+```ts
+type UnionMap<T> = { [K in T extends unknown ? keyof T : never]?: ValueOfUnion<T, K> };
+```
+
+Defined in: [src/toolkit/types.ts:137](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L137)
+
+Maps a union type to an object type where each key corresponds to a property of the union members.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-6"></a> `T` |
+
+***
+
+### ValueOfUnion
+
+```ts
+type ValueOfUnion<T, K> = T extends unknown ? K extends keyof T ? T[K] : never : never;
+```
+
+Defined in: [src/toolkit/types.ts:133](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L133)
+
+Extracts the value of a specific key from a union type.
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-t-7"></a> `T` |
+| <a id="type-parameter-k"></a> `K` *extends* `PropertyKey` |

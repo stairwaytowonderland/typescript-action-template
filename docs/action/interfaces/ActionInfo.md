@@ -14,7 +14,7 @@ Customize this interface to include any additional configuration options require
 
 > [!NOTE]
 >
-> `ActionInfo` **needs to be an interface** so [FlatAction](../../toolkit/interfaces/FlatAction.md) behavior is properly enforced.
+> `ActionInfo` **needs to be an interface** (i.e. not a type alias) so [FlatAction](../../toolkit/interfaces/FlatAction.md) behavior is properly enforced.
 
 ## Remarks
 
@@ -112,7 +112,7 @@ fullName?: string;
 
 Defined in: [src/toolkit/action.ts:74](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L74)
 
-The full name of the repository (e.g., "owner/repo").
+The full name of the repository (e.g. "owner/repo").
 
 #### Inherited from
 

@@ -7,6 +7,18 @@
 	"out": "./docs",
 	"validation": { "notDocumented": true },
 	"excludeNotDocumented": false,
+	"requiredToBeDocumented": [
+		"Enum",
+		"EnumMember",
+		"Variable",
+		"Function",
+		"Class",
+		"Interface",
+		"Constructor",
+		"Method",
+		"Accessor",
+		"TypeAlias"
+	],
 	"plugin": ["typedoc-plugin-coverage", "typedoc-plugin-markdown"],
 	"disableSources": false,
 	"gitRevision": "main",

@@ -74425,35 +74425,43 @@ async function getAuth(token) {
 /**
  * Executes a search query against the specified GitHub REST API search endpoint.
  *
- * The `opts` parameter contains the search query options:
+ * The `params` parameter contains the search query options:
  *
  * ```ts
- * opts: {
+ * params: {
  *   q: string,
- *   sort?: "indexed" | undefined,
- *   order?: "asc" | "desc" | undefined,
+ *   sort?: "indexed" | undefined, // deprecated, use the default sorting order instead
+ *   order?: "asc" | "desc" | undefined, // deprecated, use the default sorting order instead
  *   per_page?: number | undefined,
  *   page?: number | undefined
  * }
  * ```
  *
  * @remarks
- * **See also:** https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10
+ * **See also:**
  *
- * @param endpoint The name of the search endpoint to use (e.g., 'issuesAndPullRequests').
- * @param opts The search query parameters used to find issues and pull requests. (e.g., `{ q: 'repo:owner/repo is:issue' }`)
+ * - {@link SearchEndpoint} for the available search endpoints.
+ * - {@link SearchParamsMap} for the available query parameters.
+ * - https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10
+ *
+ * @param endpoint The name of the search endpoint to use (e.g. 'issuesAndPullRequests').
+ * @param params The search query parameters used to find issues and pull requests. (e.g. `{ q: 'repo:owner/repo is:issue' }`)
  * @param octokit The Octokit client instance used to interact with the GitHub REST API.
  * @returns A promise that resolves to an array of search result items matching the query.
  */
-const octokitRestSearch = async (endpoint, opts, octokit) => {
-    debug(`Executing global search query: \x1b[37;7m${opts.q}\x1b[0m`);
-    debug(`Search web url: \x1b[4mhttps://github.com/issues/search?q=${encodeURIComponent(opts.q)}\x1b[0m`);
-    return await octokit.paginate(octokit.rest.search[endpoint], {
-        ...opts,
-        q: opts.q,
-        per_page: opts.per_page ?? 100,
-    });
-};
+async function octokitRestSearch(endpoint, params, octokit) {
+    return (await octokit.paginate(octokit.rest.search[endpoint], {
+        ...params,
+        per_page: params.per_page ?? 100,
+    }));
+}
+/* ========================================================
+ * DEBUG
+ ======================================================= */
+/*
+ * Raw query type for GitHub code search API
+ */
+// type _RawQuery = import('@octokit/openapi-types').operations['search/code']['parameters']['query']
 
 /**
  * Utility functions for the GitHub Action.
@@ -74628,7 +74636,7 @@ function writeJobSummary(info, context) {
     summary.write({ overwrite: true });
 }
 /*
- * STEP 5: Define the main action class and internal interfaces
+ * STEP 5: Define the main action class
  * ========================================================
  * The main action configuration class doesn't need to be modified,
  * as it's the base configuration class for setting up the GitHub Action.

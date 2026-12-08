@@ -4,8 +4,7 @@
  * @packageDocumentation
  */
 
-import type { context as Context } from '@actions/github'
-import type { getOctokit } from '@actions/github'
+import type { context as Context, getOctokit } from '@actions/github'
 
 /**
  * Represents the GitHub context object provided by the `@actions/github` library.
@@ -19,6 +18,10 @@ export type GitHubRepo = Partial<GitHubContext['repo']>
  * Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
  */
 export type OctokitClient = ReturnType<typeof getOctokit>
+/**
+ * Identity type that returns the type itself.
+ */
+export type Identity<T> = T
 /**
  * Represents a primitive value in TypeScript.
  *
@@ -117,4 +120,20 @@ export type DataOnlyNonUndefined<T> = {
  */
 export type DataOnlyNonNullable<T> = {
 	[K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: NonNullable<T[K]>
+}
+/**
+ * Extracts the known keys from a type, excluding index signatures.
+ */
+export type KnownKeys<T> = {
+	[K in keyof T as string extends K ? never : number extends K ? never : K]: T[K]
+}
+/**
+ * Extracts the value of a specific key from a union type.
+ */
+export type ValueOfUnion<T, K extends PropertyKey> = T extends unknown ? (K extends keyof T ? T[K] : never) : never
+/**
+ * Maps a union type to an object type where each key corresponds to a property of the union members.
+ */
+export type UnionMap<T> = {
+	[K in T extends unknown ? keyof T : never]?: ValueOfUnion<T, K>
 }

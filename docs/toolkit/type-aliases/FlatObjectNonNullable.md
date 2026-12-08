@@ -10,7 +10,7 @@
 type FlatObjectNonNullable = Record<string, NonNullable<Primitive>>;
 ```
 
-Defined in: [src/toolkit/types.ts:68](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L68)
+Defined in: [src/toolkit/types.ts:71](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L71)
 
 Represents a flat object with string keys and non-nullable primitive values.
 

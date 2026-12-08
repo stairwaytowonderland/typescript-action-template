@@ -10,7 +10,7 @@
 type DataOnlyAllRequired<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]-?: T[K] };
 ```
 
-Defined in: [src/toolkit/types.ts:96](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L96)
+Defined in: [src/toolkit/types.ts:99](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L99)
 
 Extracts only the data properties (non-function properties) from a type and makes them non-optional.
 

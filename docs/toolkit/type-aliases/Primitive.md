@@ -10,7 +10,7 @@
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
 ```
 
-Defined in: [src/toolkit/types.ts:54](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L54)
+Defined in: [src/toolkit/types.ts:57](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L57)
 
 Represents a primitive value in TypeScript.
 

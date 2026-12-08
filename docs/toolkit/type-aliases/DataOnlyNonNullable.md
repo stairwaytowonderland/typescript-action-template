@@ -10,7 +10,7 @@
 type DataOnlyNonNullable<T> = { [K in keyof T as NonNullable<T[K]> extends AnyFunction ? never : K]: NonNullable<T[K]> };
 ```
 
-Defined in: [src/toolkit/types.ts:118](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L118)
+Defined in: [src/toolkit/types.ts:121](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L121)
 
 Extracts only the data properties (non-function properties) from a type, and makes them non-nullable.
 

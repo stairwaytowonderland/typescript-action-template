@@ -23,7 +23,7 @@ import {
 	octokitRestSearch,
 	getIssueFromContext,
 	getPrFromContext,
-	type SearchItem,
+	type SearchItemSimple,
 } from './api.js'
 
 /*
@@ -161,7 +161,7 @@ describe('Utilities', () => {
 				'issuesAndPullRequests',
 				{ q: 'repo:owner/repo is:issue' },
 				octokit
-			)) as unknown as SearchItem[]
+			)) as unknown as SearchItemSimple[]
 
 			expect(results).toHaveLength(1)
 			expect(results[0].node_id).toBe('12345')

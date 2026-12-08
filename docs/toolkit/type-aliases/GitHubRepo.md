@@ -10,6 +10,6 @@
 type GitHubRepo = Partial<GitHubContext["repo"]>;
 ```
 
-Defined in: [src/toolkit/types.ts:17](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L17)
+Defined in: [src/toolkit/types.ts:16](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/types.ts#L16)
 
 Represents the GitHub context object provided by the `@actions/github` library.
