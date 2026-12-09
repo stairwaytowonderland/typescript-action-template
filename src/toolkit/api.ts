@@ -206,7 +206,7 @@ export type RawSearchItem<E extends SearchEndpoint> = KnownKeys<
  * - {@link UnionMap}
  *
  */
-export interface SearchItemMap extends UnionMap<RawSearchItem<SearchEndpoint>> {}
+export interface SearchItemMap extends UnionMap<RawSearchItem<SearchEndpoint>> {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 /**
  * Represents a search result item for a specific search endpoint.
  * See {@link SearchItemMap} for the derived result item attributes.

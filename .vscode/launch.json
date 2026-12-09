@@ -2,12 +2,15 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Debug Action",
+			"name": "Debug Local Action",
 			"type": "node",
 			"request": "launch",
 			"runtimeExecutable": "npx",
-			"cwd": "${workspaceRoot}",
-			"args": ["@github/local-action", ".", "src/main.ts", ".env"],
+			"cwd": "${workspaceFolder}",
+			"env": {
+				"NODE_OPTIONS": "--no-experimental-strip-types"
+			},
+			"args": ["@github/local-action", "${workspaceFolder}", "src/main.ts", ".env"],
 			"console": "integratedTerminal",
 			"skipFiles": ["<node_internals>/**", "node_modules/**"]
 		}

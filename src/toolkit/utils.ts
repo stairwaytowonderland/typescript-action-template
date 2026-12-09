@@ -26,3 +26,14 @@ export const normalizeOptional = (value?: string): string | undefined => value |
  * @returns The converted camelCase string.
  */
 export const kebabToCamel = (str: string): string => str.replace(/-./g, (m) => m.toUpperCase()[1])
+/**
+ * Checks if the step debug mode is enabled.
+ *
+ * @example
+ * ```ts
+ * isActionStepDebug() // true or false depending on the environment variable
+ * ```
+ *
+ * @returns True if `ACTIONS_STEP_DEBUG` environment variable is set to 'true', false otherwise.
+ */
+export const isActionStepDebug = () => process.env['ACTIONS_STEP_DEBUG']?.toLowerCase() === 'true'

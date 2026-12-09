@@ -21,6 +21,8 @@ export const setOutput = jest.fn<typeof core.setOutput>()
 export const setFailed = jest.fn<typeof core.setFailed>()
 /** Mocked core.warning function for testing purposes */
 export const warning = jest.fn<typeof core.warning>()
+/** Mocked core.isDebug function for testing purposes */
+export const isDebug = jest.fn<typeof core.isDebug>()
 /**
  * Mocked summary object for testing purposes.
  *

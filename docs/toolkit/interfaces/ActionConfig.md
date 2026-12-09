@@ -6,7 +6,7 @@
 
 # Interface: ActionConfig
 
-Defined in: [src/toolkit/action.ts:101](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L101)
+Defined in: [src/toolkit/action.ts:92](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L92)
 
 Represents the base configuration for a GitHub Actions run.
 
@@ -22,7 +22,7 @@ Represents the base configuration for a GitHub Actions run.
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L85)
+Defined in: [src/toolkit/action.ts:76](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L76)
 
 Indicates if the action should run in dry-run mode.
 
@@ -38,7 +38,7 @@ Indicates if the action should run in dry-run mode.
 context: Context;
 ```
 
-Defined in: [src/toolkit/action.ts:107](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L107)
+Defined in: [src/toolkit/action.ts:98](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L98)
 
 The GitHub context object.
 
@@ -54,7 +54,7 @@ The GitHub context object.
 repo: SimpleRepository;
 ```
 
-Defined in: [src/toolkit/action.ts:113](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L113)
+Defined in: [src/toolkit/action.ts:104](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L104)
 
 The repository associated with the GitHub Action.
 
@@ -70,6 +70,6 @@ The repository associated with the GitHub Action.
 actor: string;
 ```
 
-Defined in: [src/toolkit/action.ts:115](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L115)
+Defined in: [src/toolkit/action.ts:106](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L106)
 
 The actor (user) who triggered the GitHub Action.

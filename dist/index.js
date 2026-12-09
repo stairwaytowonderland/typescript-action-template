@@ -40503,7 +40503,7 @@ function setFailed(message) {
  * Writes debug message to user log
  * @param message debug message
  */
-function debug(message) {
+function debug$1(message) {
     issueCommand('debug', {}, message);
 }
 /**
@@ -74102,6 +74102,17 @@ function getOctokit(token, options, ...additionalPlugins) {
  * @returns The normalized string value or undefined.
  */
 const normalizeOptional = (value) => value || undefined;
+/**
+ * Checks if the step debug mode is enabled.
+ *
+ * @example
+ * ```ts
+ * isActionStepDebug() // true or false depending on the environment variable
+ * ```
+ *
+ * @returns True if `ACTIONS_STEP_DEBUG` environment variable is set to 'true', false otherwise.
+ */
+const isActionStepDebug = () => process.env['ACTIONS_STEP_DEBUG']?.toLowerCase() === 'true';
 
 /**
  * GitHub Action related classes, helper functions and types for the toolkit.
@@ -74386,7 +74397,7 @@ async function isOctokitAuthenticated(octokit, failOnError = false) {
         const { data, status } = await octokit.rest.rateLimit.get();
         const result = status === 200 && data?.rate?.limit !== undefined;
         if (result)
-            debug('Octokit successfully authenticated with the GitHub API.');
+            debug$1('Octokit successfully authenticated with the GitHub API.');
         return result;
     }
     catch (err) {
@@ -74397,7 +74408,7 @@ async function isOctokitAuthenticated(octokit, failOnError = false) {
         err.message = causeMsg;
         if (failOnError)
             throw new Error(statusMsg, { cause: err });
-        debug(statusMsg);
+        debug$1(statusMsg);
         return false;
     }
 }
@@ -74547,8 +74558,14 @@ class Inputs extends ActionInputs {
 const main = async (action, info$1, octokit) => {
     // Main logic for the action begins here ...
     const ms = action.inputs?.milliseconds ?? 0;
+    /*
+     * Debug the action if needed...
+       - isActionStepDebug() checks the ACTIONS_STEP_DEBUG environment variable.
+       - core.isDebug() checks the RUNNER_DEBUG (0|1) environment variable.
+     */
+    debug(action);
     if (octokit) {
-        debug('Running Octokit Demos...');
+        debug$1('Running Octokit Demos...');
         const { data: rateLimitData } = (await octokit?.rest.rateLimit.get({
             owner: action.repo.owner,
             repo: action.repo.repo,
@@ -74585,7 +74602,7 @@ const main = async (action, info$1, octokit) => {
         const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? [];
         info(`Found ${labeledItems.length} open items with labels in the repository.`);
         info$1.labeledItems = labeledItems.length;
-        debug('Octokit Demos Completed.');
+        debug$1('Octokit Demos Completed.');
     }
     info(`Waiting ${info$1.milliseconds} milliseconds ...`);
     const result = await wait(ms);
@@ -74617,7 +74634,7 @@ async function wait(milliseconds) {
  * @param context The GitHub context for the current action run.
  */
 function writeJobSummary(info, context) {
-    debug(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`);
+    debug$1(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`);
     summary.addRaw(`### Action Info\n\n`);
     summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
     summary.addRaw(`| Trigger | ${context.eventName} |\n`);
@@ -74690,7 +74707,7 @@ class Action {
         this.context = context;
         this.inputs = inputs;
         this.dryRun = dryRun ?? this.inputs?.dryRun ?? false;
-        debug(`Initializing Action with dryRun: ${this.dryRun}`);
+        debug$1(`Initializing Action with dryRun: ${this.dryRun}`);
     }
     /**
      * Returns the actor (user) who triggered the GitHub Action.
@@ -74704,6 +74721,31 @@ class Action {
     get repo() {
         return new ActionRepository(this.context.repo);
     }
+}
+/* ========================================================
+ * DEBUG
+ ======================================================= */
+function debug(action) {
+    if (!isActionStepDebug())
+        return;
+    debug$1('Running debug...');
+    console.debug('[01]', 'Creating test ActionRepository');
+    const testActionRepo = new ActionRepository(`${action.repo.owner}/${action.repo.repo}`);
+    console.debug('[02]', 'Setting testActionRepo.owner to undefined');
+    testActionRepo.owner = undefined;
+    console.debug('[03]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName);
+    console.debug('[04]', 'Creating testFlatAction');
+    const testFlatAction = {
+        ...(({ context: _, inputs: __, ...config }) => config)(action), // eslint-disable-line @typescript-eslint/no-unused-vars
+        ...action.inputs?.safeInputs(),
+        ...testActionRepo,
+        actor: action.actor,
+        fullName: testActionRepo.fullName,
+        repo: testActionRepo.repo,
+        owner: testActionRepo.owner,
+    };
+    console.debug('[05]', 'Checking testFlatAction: ', testFlatAction);
+    debug$1('Debugging completed.');
 }
 
 /**
@@ -74735,11 +74777,11 @@ function getInputs() {
 const run = async () => {
     let result;
     try {
-        debug('Starting your GitHub action...');
+        debug$1('Starting your GitHub action...');
         const inputs = getInputs();
         const action = new Action(context, inputs);
         result = await action.run();
-        debug('Your GitHub action completed successfully!');
+        debug$1('Your GitHub action completed successfully!');
     }
     catch (error) {
         if (error instanceof Error) {
@@ -74749,12 +74791,12 @@ const run = async () => {
         else {
             setFailed(String(error));
         }
-        debug('Your GitHub action failed.');
+        debug$1('Your GitHub action failed.');
         // Set the exit code to indicate a command failure
         process.exitCode = 1;
     }
     finally {
-        debug(`Action run has finished (${process.exitCode ?? 0}).`);
+        debug$1(`Action run has finished (${process.exitCode ?? 0}).`);
     }
     return result;
 };

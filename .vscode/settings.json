@@ -14,6 +14,29 @@
 	],
 
 	/*
+		Default Launch configurations
+		https://github.com/github/local-action/blob/main/docs/debugging-in-vscode.md
+	*/
+	"launch": {
+		"configurations": [
+			{
+				"name": "Debug Local Action (default)",
+				"type": "node",
+				"request": "launch",
+				"runtimeExecutable": "npx",
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"NODE_OPTIONS": "--no-experimental-strip-types"
+				},
+				"args": ["@github/local-action", "${workspaceFolder}", "src/main.ts", ".env"],
+				"console": "integratedTerminal",
+				"skipFiles": ["<node_internals>/**", "node_modules/**"]
+			}
+		],
+		"compounds": []
+	},
+
+	/*
 		Editor settings
 	*/
 	"editor.formatOnSave": true,

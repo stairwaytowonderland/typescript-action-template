@@ -6,7 +6,7 @@
 
 # Interface: ActionRun
 
-Defined in: [src/toolkit/action.ts:90](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L90)
+Defined in: [src/toolkit/action.ts:81](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L81)
 
 Represents the configuration for a GitHub Action that includes a `run` method.
 
@@ -22,7 +22,7 @@ Represents the configuration for a GitHub Action that includes a `run` method.
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L85)
+Defined in: [src/toolkit/action.ts:76](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L76)
 
 Indicates if the action should run in dry-run mode.
 
@@ -38,7 +38,7 @@ Indicates if the action should run in dry-run mode.
 run(): Promise<unknown>;
 ```
 
-Defined in: [src/toolkit/action.ts:96](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L96)
+Defined in: [src/toolkit/action.ts:87](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L87)
 
 Executes the main logic of the GitHub Action.
 

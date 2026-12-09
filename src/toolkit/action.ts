@@ -67,16 +67,7 @@ import { normalizeOptional } from './utils.js'
  * - {@link ActionConfig}
  * - {@link ActionRepository}
  */
-export interface FlatAction extends DataOnly<
-	Omit<ActionConfig, 'context' | 'repo'> & Omit<ActionRepository, 'fullName'> & FlatObject
-> {
-	/** The full repository name in the format 'owner/repo'. */
-	fullName?: string
-	/** The repository owner. */
-	// owner: string | undefined
-	/** The repository name without the owner. */
-	// repo: string | undefined
-}
+export interface FlatAction extends DataOnly<Omit<ActionConfig, 'context' | 'repo'> & ActionRepository & FlatObject> {} // eslint-disable-line @typescript-eslint/no-empty-object-type
 /**
  * Represents the dry-run configuration for a GitHub Action.
  */

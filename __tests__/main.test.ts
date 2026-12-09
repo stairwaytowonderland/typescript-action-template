@@ -41,6 +41,13 @@ jest.unstable_mockModule('../src/action.js', () => action)
 const { run } = await import('../src/main.js')
 
 /*
+ * Define the default inputs for the test
+ */
+const inputs = {
+	milliseconds: '500',
+}
+
+/*
  * Mock process.stdout.write to prevent actual console output during tests
  */
 const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
@@ -55,18 +62,10 @@ afterAll(() => { // codespell:ignore afterall
 
 describe('Main Entry', () => {
 	let originalExitCode: typeof process.exitCode
-	let inputs: Record<string, string>
 
 	beforeEach(() => {
 		originalExitCode = process.exitCode
 		process.exitCode = undefined
-
-		/*
-		 * Define the default inputs for the test
-		 */
-		inputs = {
-			milliseconds: '500',
-		}
 
 		core.getInput.mockClear().mockImplementation((name: string) => {
 			if (name === 'milliseconds') return inputs.milliseconds

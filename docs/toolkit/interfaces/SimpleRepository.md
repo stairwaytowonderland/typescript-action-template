@@ -6,7 +6,7 @@
 
 # Interface: SimpleRepository
 
-Defined in: [src/toolkit/action.ts:262](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L262)
+Defined in: [src/toolkit/action.ts:253](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L253)
 
 Represents basic information about a GitHub repository.
 
@@ -64,7 +64,7 @@ Defined in: node\_modules/@actions/github/lib/context.d.ts:31
 get fullName(): string | undefined;
 ```
 
-Defined in: [src/toolkit/action.ts:264](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L264)
+Defined in: [src/toolkit/action.ts:255](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L255)
 
 The full repository name in the format "owner/repo".
 

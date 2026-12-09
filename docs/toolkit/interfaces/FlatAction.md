@@ -65,7 +65,7 @@ Combines the action configuration, repository information, and flattened object 
 
 ## Extends
 
-- [`DataOnly`](../type-aliases/DataOnly.md)\<`Omit`\<[`ActionConfig`](ActionConfig.md), `"context"` \| `"repo"`\> & `Omit`\<[`ActionRepository`](../classes/ActionRepository.md), `"fullName"`\> & [`FlatObject`](../type-aliases/FlatObject.md)\>
+- [`DataOnly`](../type-aliases/DataOnly.md)\<`Omit`\<[`ActionConfig`](ActionConfig.md), `"context"` \| `"repo"`\> & [`ActionRepository`](../classes/ActionRepository.md) & [`FlatObject`](../type-aliases/FlatObject.md)\>
 
 ## Extended by
 
@@ -79,25 +79,13 @@ Combines the action configuration, repository information, and flattened object 
 
 ## Properties
 
-### fullName?
-
-```ts
-fullName?: string;
-```
-
-Defined in: [src/toolkit/action.ts:74](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L74)
-
-The full repository name in the format 'owner/repo'.
-
-***
-
 ### dryRun
 
 ```ts
 dryRun: boolean;
 ```
 
-Defined in: [src/toolkit/action.ts:85](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L85)
+Defined in: [src/toolkit/action.ts:76](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L76)
 
 Indicates if the action should run in dry-run mode.
 
@@ -113,7 +101,7 @@ Indicates if the action should run in dry-run mode.
 actor: string;
 ```
 
-Defined in: [src/toolkit/action.ts:115](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L115)
+Defined in: [src/toolkit/action.ts:106](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L106)
 
 The actor (user) who triggered the GitHub Action.
 
@@ -129,7 +117,7 @@ The actor (user) who triggered the GitHub Action.
 repo?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:277](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L277)
+Defined in: [src/toolkit/action.ts:268](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L268)
 
 The repository name.
 
@@ -145,10 +133,24 @@ The repository name.
 owner?: string;
 ```
 
-Defined in: [src/toolkit/action.ts:279](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L279)
+Defined in: [src/toolkit/action.ts:270](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L270)
 
 The repository owner.
 
 #### Inherited from
 
 [`ActionRepository`](../classes/ActionRepository.md).[`owner`](../classes/ActionRepository.md#owner)
+
+***
+
+### fullName
+
+```ts
+fullName: string | undefined;
+```
+
+Defined in: [src/toolkit/action.ts:275](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/action.ts#L275)
+
+#### Inherited from
+
+`DataOnly.fullName`

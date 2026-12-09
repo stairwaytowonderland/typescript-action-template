@@ -10,7 +10,7 @@
 import * as core from '@actions/core'
 
 import type { ActionRun, ActionConfig, GitHubContext, SimpleRepository, FlatAction } from '#toolkit'
-import { ActionRepository, ActionInputs, octokitRestSearch } from '#toolkit'
+import { ActionRepository, ActionInputs, octokitRestSearch, isActionStepDebug } from '#toolkit'
 import { getAuth, type OctokitClient } from '#toolkit'
 import { sleep } from './utils.js'
 
@@ -71,6 +71,13 @@ export class Inputs extends ActionInputs {
 export const main = async (action: Action, info: ActionInfo, octokit?: OctokitClient): Promise<string | void> => {
 	// Main logic for the action begins here ...
 	const ms: number = action.inputs?.milliseconds ?? 0
+
+	/*
+	 * Debug the action if needed...
+	   - isActionStepDebug() checks the ACTIONS_STEP_DEBUG environment variable.
+	   - core.isDebug() checks the RUNNER_DEBUG (0|1) environment variable.
+	 */
+	debug(action)
 
 	if (octokit) {
 		core.debug('Running Octokit Demos...')
@@ -303,3 +310,35 @@ export class Action implements ActionConfig, ActionRun {
  * Export the main action function as the default export.
  */
 export default main
+
+/* ========================================================
+ * DEBUG
+ ======================================================= */
+
+function debug(action: Action): void {
+	if (!isActionStepDebug()) return
+
+	core.debug('Running debug...')
+
+	console.debug('[01]', 'Creating test ActionRepository')
+	const testActionRepo = new ActionRepository(`${action.repo.owner}/${action.repo.repo}`)
+
+	console.debug('[02]', 'Setting testActionRepo.owner to undefined')
+	testActionRepo.owner = undefined
+	console.debug('[03]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName)
+
+	console.debug('[04]', 'Creating testFlatAction')
+	const testFlatAction: FlatAction = {
+		...(({ context: _, inputs: __, ...config }) => config)(action), // eslint-disable-line @typescript-eslint/no-unused-vars
+		...action.inputs?.safeInputs(),
+		...testActionRepo,
+		actor: action.actor,
+		fullName: testActionRepo.fullName,
+		repo: testActionRepo.repo,
+		owner: testActionRepo.owner,
+	}
+
+	console.debug('[05]', 'Checking testFlatAction: ', testFlatAction)
+
+	core.debug('Debugging completed.')
+}

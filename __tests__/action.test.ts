@@ -45,6 +45,17 @@ jest.unstable_mockModule('#toolkit', () => ({
 const { Action, Inputs, main } = await import('../src/action.js')
 
 /*
+ * Define the default inputs for the test
+ */
+const inputs = {
+	/*
+	 * Additional inputs ...
+	 */
+	dryRun: 'false',
+	milliseconds: '500',
+}
+
+/*
  * Mock process.stdout.write to prevent actual console output during tests
  */
 const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true)
@@ -57,20 +68,47 @@ afterAll(() => { // codespell:ignore afterall
 	writeSpy.mockRestore()
 })
 
-describe('Action Logic', () => {
-	let inputs: Record<string, string>
+test('should run debug function if debug mode is enabled', async () => {
+	/* Mock required inputs */
+	mockGetInput({
+		milliseconds: inputs.milliseconds,
+	})
 
-	beforeEach(() => {
-		/*
-		 * Define the default inputs for the test
-		 */
-		inputs = {
-			/*
-			 * Additional inputs ...
-			 */
-			dryRun: 'false',
-			milliseconds: '500',
+	/* Setup the action and info objects */
+	const action = new Action(github.context as GitHubContext, new Inputs())
+	const info = {
+		actor: action.actor,
+		dryRun: action.dryRun,
+		milliseconds: action.inputs?.milliseconds,
+	} as ActionInfo
+
+	/* Stub core.isDebug() if main() checks core.isDebug() */
+	core.isDebug.mockReturnValue(true)
+
+	/* Keep the env var set until AFTER main() completes (verify spelling: ACTIONS_STEP_DEBUG vs ACTION_STEP_DEBUG) */
+	const originalEnv = process.env['ACTIONS_STEP_DEBUG']
+	process.env['ACTIONS_STEP_DEBUG'] = 'true'
+
+	try {
+		expect(toolkit.isActionStepDebug()).toBe(true)
+
+		await main(action, info)
+
+		expect(core.debug).toHaveBeenCalledWith('Running debug...')
+	} finally {
+		if (originalEnv === undefined) {
+			delete process.env['ACTIONS_STEP_DEBUG']
+		} else {
+			process.env['ACTIONS_STEP_DEBUG'] = originalEnv
 		}
+
+		/* Restore the original core.isDebug implementation */
+		core.isDebug.mockRestore()
+	}
+})
+
+describe('Action Logic', () => {
+	beforeEach(() => {
 		mockGetBooleanInput({
 			'dry-run': inputs.dryRun === 'true',
 		})
@@ -84,6 +122,67 @@ describe('Action Logic', () => {
 	})
 
 	describe('Action', () => {
+		test('Action actor and repo getters return expected values', () => {
+			const action = new Action(github.context as GitHubContext, new Inputs())
+
+			expect(action.actor).toBe(github.context.actor)
+			expect(action.repo).toEqual(
+				expect.objectContaining({
+					owner: github.context.repo.owner,
+					repo: github.context.repo.repo,
+				})
+			)
+		})
+
+		test('should succeed if inputs is undefined', async () => {
+			const action = new Action(github.context as GitHubContext)
+			const result = await action.run()
+			expect(result).toBe('done!')
+		})
+
+		test('should correctly initialize dryRun as a parameter', async () => {
+			const action = new Action(github.context as GitHubContext, undefined, true)
+			expect(action.dryRun).toBe(true)
+			expect(action.inputs?.dryRun).toBe(undefined)
+		})
+
+		test('should log result and set time output', async () => {
+			jest.useFakeTimers()
+			mockGetInput({
+				milliseconds: inputs.milliseconds,
+			})
+			const action = new Action(github.context as GitHubContext, new Inputs())
+			const ms = parseInt(inputs.milliseconds)
+
+			try {
+				const runPromise = action.run()
+				await jest.runAllTimersAsync()
+				jest.advanceTimersByTime(ms)
+				await runPromise
+			} finally {
+				jest.useRealTimers()
+			}
+
+			expect(core.setOutput).toHaveBeenCalledWith('time', expect.stringMatching(/^\d{2}:\d{2}:\d{2}/))
+		})
+
+		test('should fail when getAuth returns undefined for an empty token', async () => {
+			mockGetAuth.mockResolvedValueOnce(undefined)
+
+			const action = new Action(github.context as GitHubContext, new Inputs())
+			if (action.inputs) {
+				action.inputs.token = ''
+			}
+
+			const result = action.run()
+			await expect(result).rejects.toThrow('Failed to obtain an authenticated Octokit instance.')
+
+			expect(core.setOutput).not.toHaveBeenCalled()
+			// const result = await action.run()
+			// expect(core.setFailed).toHaveBeenCalledWith('Failed to obtain an authenticated Octokit instance.')
+			// expect(result).toBeUndefined()
+		})
+
 		describe('Octokit Integration', () => {
 			// beforeEach(() => {
 			// 	/*
@@ -167,67 +266,6 @@ describe('Action Logic', () => {
 
 				expect(info.issues).toBe(0)
 			})
-		})
-
-		test('Action actor and repo getters return expected values', () => {
-			const action = new Action(github.context as GitHubContext, new Inputs())
-
-			expect(action.actor).toBe(github.context.actor)
-			expect(action.repo).toEqual(
-				expect.objectContaining({
-					owner: github.context.repo.owner,
-					repo: github.context.repo.repo,
-				})
-			)
-		})
-
-		test('should succeed if inputs is undefined', async () => {
-			const action = new Action(github.context as GitHubContext)
-			const result = await action.run()
-			expect(result).toBe('done!')
-		})
-
-		test('should correctly initialize dryRun as a parameter', async () => {
-			const action = new Action(github.context as GitHubContext, undefined, true)
-			expect(action.dryRun).toBe(true)
-			expect(action.inputs?.dryRun).toBe(undefined)
-		})
-
-		test('should log result and set time output', async () => {
-			jest.useFakeTimers()
-			mockGetInput({
-				milliseconds: inputs.milliseconds,
-			})
-			const action = new Action(github.context as GitHubContext, new Inputs())
-			const ms = parseInt(inputs.milliseconds)
-
-			try {
-				const runPromise = action.run()
-				await jest.runAllTimersAsync()
-				jest.advanceTimersByTime(ms)
-				await runPromise
-			} finally {
-				jest.useRealTimers()
-			}
-
-			expect(core.setOutput).toHaveBeenCalledWith('time', expect.stringMatching(/^\d{2}:\d{2}:\d{2}/))
-		})
-
-		test('should fail when getAuth returns undefined for an empty token', async () => {
-			mockGetAuth.mockResolvedValueOnce(undefined)
-
-			const action = new Action(github.context as GitHubContext, new Inputs())
-			if (action.inputs) {
-				action.inputs.token = ''
-			}
-
-			const result = action.run()
-			await expect(result).rejects.toThrow('Failed to obtain an authenticated Octokit instance.')
-
-			expect(core.setOutput).not.toHaveBeenCalled()
-			// const result = await action.run()
-			// expect(core.setFailed).toHaveBeenCalledWith('Failed to obtain an authenticated Octokit instance.')
-			// expect(result).toBeUndefined()
 		})
 	})
 })
