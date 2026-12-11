@@ -89,7 +89,7 @@ describe('Main Entry', () => {
 		jest.restoreAllMocks()
 	})
 
-	test('should set correct output if action succeeds', async () => {
+	it('should set correct output if action succeeds', async () => {
 		await run()
 
 		/*
@@ -107,7 +107,7 @@ describe('Main Entry', () => {
 		)
 	})
 
-	test('should set a failed status if error occurs', async () => {
+	it('should set a failed status if error occurs', async () => {
 		const error = new Error('milliseconds is not a number')
 		action.mockClear().mockRejectedValueOnce(error)
 
@@ -121,14 +121,14 @@ describe('Main Entry', () => {
 			action.wait.mockImplementation(() => Promise.resolve('done!'))
 		})
 
-		test('should call wait with the correct milliseconds', async () => {
+		it('should call wait with the correct milliseconds', async () => {
 			const ms = 500
 			const result = await action.wait(ms)
 			expect(action.wait).toHaveBeenCalledWith(ms)
 			expect(result).toBe('done!')
 		})
 
-		test('should fail if milliseconds is not a number', async () => {
+		it('should fail if milliseconds is not a number', async () => {
 			inputs.milliseconds = 'not-a-number'
 
 			await run()
@@ -138,7 +138,7 @@ describe('Main Entry', () => {
 	})
 
 	describe('Error Handling', () => {
-		test('handles a standard Error rejection', async () => {
+		it('handles a standard Error rejection', async () => {
 			const error = new Error('Mocked Failure')
 			action.mockClear().mockRejectedValueOnce(error)
 
@@ -146,7 +146,7 @@ describe('Main Entry', () => {
 			expect(core.setFailed).toHaveBeenNthCalledWith(1, error.message)
 		})
 
-		test('handles an Error rejection with a cause', async () => {
+		it('handles an Error rejection with a cause', async () => {
 			const error = new Error('Mocked Failure', { cause: 'Root cause' })
 			action.mockClear().mockRejectedValueOnce(error)
 
@@ -154,7 +154,7 @@ describe('Main Entry', () => {
 			expect(core.setFailed).toHaveBeenNthCalledWith(1, `${error.message}: ${error.cause}`)
 		})
 
-		test('handles a non-Error rejection in the else branch', async () => {
+		it('handles a non-Error rejection in the else branch', async () => {
 			const error = 'Mocked Failure'
 			action.mockClear().mockRejectedValueOnce(error)
 

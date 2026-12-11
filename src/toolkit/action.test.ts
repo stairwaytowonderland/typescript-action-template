@@ -32,17 +32,17 @@ describe('Action Setup', () => {
 			MockActionInputs.DEFAULT_SENSITIVE_KEYS = ['token']
 		})
 
-		test('initializes with sensitive keys only', () => {
+		it('initializes with sensitive keys only', () => {
 			const inputs = new MockActionInputs(['token'])
 			expect(inputs).toBeInstanceOf(MockActionInputs)
 		})
 
-		test('initializes with inputs and sensitive keys', () => {
+		it('initializes with inputs and sensitive keys', () => {
 			const inputs = new MockActionInputs({ token: 'mock-token' }, ['token'])
 			expect(inputs).toBeInstanceOf(MockActionInputs)
 		})
 
-		test('returns a JSON string representation of safe inputs', () => {
+		it('returns a JSON string representation of safe inputs', () => {
 			const inputs = new MockActionInputs({
 				token: 'mock-token',
 				dryRun: true,
@@ -54,24 +54,24 @@ describe('Action Setup', () => {
 		})
 
 		describe('getSensitiveKeys instance method', () => {
-			test('returns the list of sensitive keys', () => {
+			it('returns the list of sensitive keys', () => {
 				const inputs = new MockActionInputs({ token: 'mock-token' }, ['token'])
 				expect(inputs.getSensitiveKeys()).toEqual(['token'])
 			})
 		})
 
 		describe('safe static method', () => {
-			test('returns an empty object if input is undefined', () => {
+			it('returns an empty object if input is undefined', () => {
 				const safeInputs = MockActionInputs.safe(undefined, 'token')
 				expect(safeInputs).toEqual({})
 			})
 
-			test('initializes without input values', () => {
+			it('initializes without input values', () => {
 				const inputs = new MockActionInputs()
 				expect(inputs).toBeInstanceOf(MockActionInputs)
 			})
 
-			test('returns a shallow copy if no keys are specified', () => {
+			it('returns a shallow copy if no keys are specified', () => {
 				const inputs = new MockActionInputs({ token: 'mock-token', dryRun: true })
 				const safeInputs = MockActionInputs.safe(inputs)
 				expect(safeInputs).toEqual(inputs)
@@ -79,13 +79,13 @@ describe('Action Setup', () => {
 		})
 
 		describe('safeInputs instance method', () => {
-			test('returns default safe inputs', () => {
+			it('returns default safe inputs', () => {
 				const inputs = new MockActionInputs()
 				const safeInputs = inputs.safeInputs()
 				expect(safeInputs).toEqual({ dryRun: false })
 			})
 
-			test('contains inputs with specified keys removed', () => {
+			it('contains inputs with specified keys removed', () => {
 				const inputs = new MockActionInputs({ token: 'mock-token', dryRun: true })
 				const safeInputs = inputs.safeInputs()
 				expect(safeInputs).toEqual({ dryRun: true })
@@ -94,7 +94,7 @@ describe('Action Setup', () => {
 	})
 
 	describe('ActionRepository', () => {
-		test('parses repository information from a string', () => {
+		it('parses repository information from a string', () => {
 			const repo = new ActionRepository('owner/repo')
 			expect(repo).toEqual({
 				owner: 'owner',
@@ -103,7 +103,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBe('owner/repo')
 		})
 
-		test('uses explicit owner argument when provided', () => {
+		it('uses explicit owner argument when provided', () => {
 			const repo = new ActionRepository('repo', 'explicit-owner')
 			expect(repo).toEqual({
 				owner: 'explicit-owner',
@@ -112,7 +112,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBe('explicit-owner/repo')
 		})
 
-		test('handles repo names without an explicit owner', () => {
+		it('handles repo names without an explicit owner', () => {
 			const repo = new ActionRepository('repo')
 			expect(repo).toEqual({
 				owner: undefined,
@@ -121,7 +121,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBeUndefined()
 		})
 
-		test('treats empty and slash-only inputs as unset', () => {
+		it('treats empty and slash-only inputs as unset', () => {
 			expect(new ActionRepository('').owner).toBeUndefined()
 			expect(new ActionRepository('').repo).toBeUndefined()
 			expect(new ActionRepository('/').owner).toBeUndefined()
@@ -131,7 +131,7 @@ describe('Action Setup', () => {
 			expect(new ActionRepository({ repo: '/' } as SimpleRepository).repo).toBeUndefined()
 		})
 
-		test('normalizes a full repo string when owner is omitted', () => {
+		it('normalizes a full repo string when owner is omitted', () => {
 			const repo = new ActionRepository({ repo: 'stairwaytowonderland/add-to-project' } as SimpleRepository)
 			expect(repo).toEqual({
 				owner: 'stairwaytowonderland',
@@ -140,7 +140,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBe('stairwaytowonderland/add-to-project')
 		})
 
-		test('normalizes owner-only repo input without duplicating the owner', async () => {
+		it('normalizes owner-only repo input without duplicating the owner', async () => {
 			const repo = new ActionRepository({ repo: 'stairwaytowonderland/' } as SimpleRepository) as SimpleRepository
 			expect(repo).toEqual({
 				owner: 'stairwaytowonderland',
@@ -148,7 +148,7 @@ describe('Action Setup', () => {
 			})
 		})
 
-		test('treats a trailing slash string as owner-only', () => {
+		it('treats a trailing slash string as owner-only', () => {
 			const repo = new ActionRepository('octocat/')
 			expect(repo).toEqual({
 				owner: 'octocat',
@@ -157,7 +157,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBeUndefined()
 		})
 
-		test('parses repository information from an API URL', () => {
+		it('parses repository information from an API URL', () => {
 			const repo = new ActionRepository().fromApiUrl('https://api.github.com/repos/owner/repo')
 			expect(repo).toEqual({
 				owner: 'owner',
@@ -166,7 +166,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBe('owner/repo')
 		})
 
-		test('handles invalid API URL gracefully', () => {
+		it('handles invalid API URL gracefully', () => {
 			const repo = new ActionRepository().fromApiUrl('https://api.github.com/repos/owner')
 			expect(repo).toEqual({
 				owner: undefined,
@@ -175,7 +175,7 @@ describe('Action Setup', () => {
 			expect(repo.fullName).toBeUndefined()
 		})
 
-		test('parses repository information from the GitHub context', () => {
+		it('parses repository information from the GitHub context', () => {
 			github.context.repo = { owner: 'owner', repo: 'repo' }
 
 			const repo = new ActionRepository().fromContextRepo(github.context as GitHubContext)

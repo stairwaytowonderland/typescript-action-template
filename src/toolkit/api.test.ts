@@ -51,13 +51,13 @@ describe('Octokit/API', () => {
 	})
 
 	describe('isOctokitAuthenticated', () => {
-		test('returns true if Octokit is authenticated', async () => {
+		it('returns true if Octokit is authenticated', async () => {
 			const octokit = mockOctokit()
 			const isAuthenticated = await isOctokitAuthenticated(octokit)
 			expect(isAuthenticated).toBe(true)
 		})
 
-		test('returns false if Octokit is not authenticated', async () => {
+		it('returns false if Octokit is not authenticated', async () => {
 			const octokit = mockOctokit()
 			mockRateLimitGet.mockRejectedValueOnce({
 				status: 403,
@@ -67,7 +67,7 @@ describe('Octokit/API', () => {
 			expect(isAuthenticated).toBe(false)
 		})
 
-		test('throws error if failure occurs and failOnError is true', async () => {
+		it('throws an error if failure occurs and failOnError is true', async () => {
 			const octokit = mockOctokit()
 			mockRateLimitGet.mockRejectedValueOnce({
 				status: 500,
@@ -83,17 +83,17 @@ describe('Octokit/API', () => {
 	})
 
 	describe('getAuth', () => {
-		test('returns an authenticated Octokit instance', async () => {
+		it('returns an authenticated Octokit instance', async () => {
 			const authOctokit = await getAuth(mockToken)
 			expect(authOctokit).toBeDefined()
 		})
 
-		test('should fail if token is missing', async () => {
+		it('should fail if token is missing', async () => {
 			const result = await getAuth('')
 			expect(result).toBeUndefined()
 		})
 
-		test('does not warn if token is undefined', async () => {
+		it('does not warn if token is undefined', async () => {
 			const coreWarningSpy = jest.spyOn(core, 'warning').mockImplementation(() => {})
 			const result = await getAuth(undefined)
 			expect(coreWarningSpy).not.toHaveBeenCalled()
@@ -101,7 +101,7 @@ describe('Octokit/API', () => {
 			coreWarningSpy.mockRestore()
 		})
 
-		test('returns undefined if authentication fails', async () => {
+		it('returns undefined if authentication fails', async () => {
 			mockRateLimitGet.mockResolvedValueOnce({
 				status: 403,
 				data: { rate: { limit: 0 } }, // Forces isOctokitAuthenticated to evaluate to false
@@ -114,25 +114,25 @@ describe('Octokit/API', () => {
 
 describe('Utilities', () => {
 	describe('Context Payload', () => {
-		test('getIssueFromContext returns the issue from the context payload', () => {
+		it('should return the issue from the context payload', () => {
 			github.context.payload.issue = { number: 1 }
 			const issue = getIssueFromContext(github.context as GitHubContext)
 			expect(issue).toEqual({ number: 1 })
 		})
 
-		test('getPrFromContext returns the pull request from the context payload', () => {
+		it('should return the pull request from the context payload', () => {
 			github.context.payload.pull_request = { number: 2 }
 			const pr = getPrFromContext(github.context as GitHubContext)
 			expect(pr).toEqual({ number: 2 })
 		})
 
-		test('getIssueFromContext returns the issue using the default fallback context', () => {
+		it('should return the issue using the default fallback context', () => {
 			github.context.payload.issue = { number: 1 }
 			const issue = getIssueFromContext()
 			expect(issue).toEqual({ number: 1 })
 		})
 
-		test('getPrFromContext returns the pull request using the default fallback context', () => {
+		it('should return the pull request using the default fallback context', () => {
 			github.context.payload.pull_request = { number: 2 }
 			const pr = getPrFromContext()
 			expect(pr).toEqual({ number: 2 })
@@ -140,7 +140,7 @@ describe('Utilities', () => {
 	})
 
 	describe('searchIssuesAndPullRequests', () => {
-		test('should return search results for a given query', async () => {
+		it('should return search results for a given query', async () => {
 			mockPaginate.mockResolvedValueOnce([
 				{
 					node_id: '12345',

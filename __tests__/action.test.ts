@@ -68,12 +68,6 @@ afterAll(() => { // codespell:ignore afterall
 	writeSpy.mockRestore()
 })
 
-test('should run debug function if enabled', async () => {
-	const action = new Action(github.context as GitHubContext, new Inputs())
-	debug(action, true)
-	expect(core.debug).toHaveBeenCalledWith('Running debug...')
-})
-
 describe('Action Logic', () => {
 	beforeEach(() => {
 		mockGetBooleanInput({
@@ -88,8 +82,14 @@ describe('Action Logic', () => {
 		// jest.resetAllMocks()
 	})
 
+	it('should run debug function if enabled', async () => {
+		const action = new Action(github.context as GitHubContext, new Inputs())
+		debug(action, true)
+		expect(core.debug).toHaveBeenCalledWith('Running debug...')
+	})
+
 	describe('Action', () => {
-		test('Action actor and repo getters return expected values', () => {
+		it('should correctly initialize actor and repo getters', () => {
 			const action = new Action(github.context as GitHubContext, new Inputs())
 
 			expect(action.actor).toBe(github.context.actor)
@@ -101,19 +101,19 @@ describe('Action Logic', () => {
 			)
 		})
 
-		test('should succeed if inputs is undefined', async () => {
+		it('should succeed if inputs is undefined', async () => {
 			const action = new Action(github.context as GitHubContext)
 			const result = await action.run()
 			expect(result).toBe('done!')
 		})
 
-		test('should correctly initialize dryRun as a parameter', async () => {
+		it('should correctly initialize dryRun as a parameter', async () => {
 			const action = new Action(github.context as GitHubContext, undefined, true)
 			expect(action.dryRun).toBe(true)
 			expect(action.inputs?.dryRun).toBe(undefined)
 		})
 
-		test('should log result and set time output', async () => {
+		it('should log result and set time output', async () => {
 			jest.useFakeTimers()
 			mockGetInput({
 				milliseconds: inputs.milliseconds,
@@ -133,7 +133,7 @@ describe('Action Logic', () => {
 			expect(core.setOutput).toHaveBeenCalledWith('time', expect.stringMatching(/^\d{2}:\d{2}:\d{2}/))
 		})
 
-		test('should fail when getAuth returns undefined for an empty token', async () => {
+		it('should fail when getAuth returns undefined for an empty token', async () => {
 			mockGetAuth.mockResolvedValueOnce(undefined)
 
 			const action = new Action(github.context as GitHubContext, new Inputs())
@@ -180,7 +180,7 @@ describe('Action Logic', () => {
 			// 	})
 			// })
 
-			test('should record issue count when octokit is provided', async () => {
+			it('should record issue count when octokit is provided', async () => {
 				mockGetInput({
 					'github-token': 'mock-token',
 					milliseconds: '0',
@@ -211,7 +211,7 @@ describe('Action Logic', () => {
 				expect(result).toBe('done!')
 			})
 
-			test('should fall back to zero issues when octokit pagination returns undefined', async () => {
+			it('should fall back to zero issues when octokit pagination returns undefined', async () => {
 				mockGetInput({
 					'github-token': 'mock-token',
 					milliseconds: '0',

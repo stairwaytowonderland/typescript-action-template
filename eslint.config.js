@@ -92,13 +92,10 @@ export default [
 			// 'jest/no-conditional-expect': 'warn',
 
 			// FORCE 'test()' EVERYWHERE (Will error if you use 'it()')
-			'jest/consistent-test-it': ['error', { fn: 'test', withinDescribe: 'test' }],
+			// 'jest/consistent-test-it': ['error', { fn: 'test', withinDescribe: 'test' }],
 
 			// OR FORCE 'it()' EVERYWHERE (Will error if you use 'test()')
-			// 'jest/consistent-test-it': [
-			//   'error',
-			//   { fn: 'it', withinDescribe: 'it' }
-			// ],
+			'jest/consistent-test-it': ['error', { fn: 'it', withinDescribe: 'it' }],
 		},
 	},
 ]
