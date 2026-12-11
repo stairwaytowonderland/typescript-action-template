@@ -114,32 +114,36 @@ describe('Octokit/API', () => {
 
 describe('Utilities', () => {
 	describe('Context Payload', () => {
-		it('should return the issue from the context payload', () => {
-			github.context.payload.issue = { number: 1 }
-			const issue = getIssueFromContext(github.context as GitHubContext)
-			expect(issue).toEqual({ number: 1 })
+		describe('getIssueFromContext', () => {
+			it('should return the issue using the default fallback context', () => {
+				github.context.payload.issue = { number: 1 }
+				const issue = getIssueFromContext()
+				expect(issue).toEqual({ number: 1 })
+			})
+
+			it('should return the issue from the context payload', () => {
+				github.context.payload.issue = { number: 1 }
+				const issue = getIssueFromContext(github.context as GitHubContext)
+				expect(issue).toEqual({ number: 1 })
+			})
 		})
 
-		it('should return the pull request from the context payload', () => {
-			github.context.payload.pull_request = { number: 2 }
-			const pr = getPrFromContext(github.context as GitHubContext)
-			expect(pr).toEqual({ number: 2 })
-		})
+		describe('getPrFromContext', () => {
+			it('should return the pull request using the default fallback context', () => {
+				github.context.payload.pull_request = { number: 2 }
+				const pr = getPrFromContext()
+				expect(pr).toEqual({ number: 2 })
+			})
 
-		it('should return the issue using the default fallback context', () => {
-			github.context.payload.issue = { number: 1 }
-			const issue = getIssueFromContext()
-			expect(issue).toEqual({ number: 1 })
-		})
-
-		it('should return the pull request using the default fallback context', () => {
-			github.context.payload.pull_request = { number: 2 }
-			const pr = getPrFromContext()
-			expect(pr).toEqual({ number: 2 })
+			it('should return the pull request from the context payload', () => {
+				github.context.payload.pull_request = { number: 2 }
+				const pr = getPrFromContext(github.context as GitHubContext)
+				expect(pr).toEqual({ number: 2 })
+			})
 		})
 	})
 
-	describe('searchIssuesAndPullRequests', () => {
+	describe('octokitRestSearch', () => {
 		it('should return search results for a given query', async () => {
 			mockPaginate.mockResolvedValueOnce([
 				{
