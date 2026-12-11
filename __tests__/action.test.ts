@@ -13,8 +13,8 @@ import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
 
 /* Import utility functions for mo /*  mockRateLimitGet, mockGetRepo cking inputs and capturing outputs during tests */
-import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks'
-import { mockOctokitInstance } from '#toolkit/__utils__/octokit'
+import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
+import { mockOctokitInstance } from '#toolkit/__utils__/octokit.js'
 // import { mockRateLimitGet, mockGetRepo } from '#toolkit/__utils__/octokit.js'
 
 /* Type-only imports are safe at the top */

@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals'
 
-import { createAsyncMock } from '#toolkit/__utils__/mocks'
+import { createAsyncMock } from '#toolkit/__utils__/mocks.js'
 
 /**
  * Mock for the main function, used to simulate its behavior during tests.

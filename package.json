@@ -21,6 +21,7 @@
 	},
 	"imports": {
 		"#toolkit": "./src/toolkit/index.ts",
+		"#toolkit/__*": "./src/toolkit/__*",
 		"#toolkit/*": "./src/toolkit/*.ts",
 		"#toolkit/*.test": null
 	},
