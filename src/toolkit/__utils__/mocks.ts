@@ -1,8 +1,7 @@
 import { jest } from '@jest/globals'
 import * as github from '../__fixtures__/github.js'
 import * as core from '../__fixtures__/core.js'
-import type { OctokitClient } from '../types.js'
-import { getAuth } from '../api.js'
+import { getAuth, type OctokitClient } from '../api.js'
 
 /**
  * Jest mock function for testing purposes.
@@ -10,13 +9,16 @@ import { getAuth } from '../api.js'
  * This mock can be used in tests to simulate asynchronous behavior without executing the actual implementation.
  *
  * @example
+ * ```ts
  * // As a mock for asynchronous functions:
  * const exampleMock = createAsyncMock()
  * exampleMock().then(() => {
  *   // test logic here
  * })
+ * ```
  *
  * @example
+ * ```ts
  * // As a mock for the Action class:
  * const exampleMock = createAsyncMock()
  * mockFnModule = () => ({
@@ -26,6 +28,7 @@ import { getAuth } from '../api.js'
  *     }
  *   }
  * })
+ * ```
  *
  * @returns A Jest mock function that resolves to a promise.
  */

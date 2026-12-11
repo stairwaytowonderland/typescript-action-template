@@ -4,10 +4,22 @@
  * Provides types and classes to manage GitHub Action configuration and repository information.
  *
  * @packageDocumentation
+ * @module #toolkit/action
+ * @category #toolkit
  */
 
-import type { GitHubContext, GitHubRepo, DataOnly, FlatObject } from './types.js'
+import type { context as Context } from '@actions/github'
+import type { DataOnly, FlatObject } from './types.js'
 import { normalizeOptional } from './utils.js'
+
+/**
+ * Represents the GitHub context object provided by the `@actions/github` library.
+ */
+export type GitHubContext = typeof Context
+/**
+ * Represents the GitHub context object provided by the `@actions/github` library.
+ */
+export type GitHubRepo = Partial<GitHubContext['repo']>
 
 /* ========================================================
  * Action related
@@ -130,21 +142,27 @@ export abstract class ActionInputs implements DryRun {
 	/**
 	 * Constructs an instance of the ActionInputs class with the provided raw inputs.
 	 *
-	 * @param inputs The raw action inputs to be sanitized and stored.
+	 * @param sensitiveKeys The list of sensitive input keys that should be sanitized.
 	 */
-	constructor(inputs?: Record<string, unknown>, sensitiveKeys?: string[]) {
-		/*
-		 * Initialize the action inputs if needed
-		 */
-		if (inputs) {
-			Object.assign(this, inputs)
-		}
-
-		/*
-		 * Initialize the sensitive keys if provided
-		 */
-		if (sensitiveKeys) {
-			this.#_sensitiveKeys.push(...sensitiveKeys)
+	constructor(sensitiveKeys?: string[])
+	/**
+	 * Constructs an instance of the ActionInputs class with the provided raw inputs.
+	 *
+	 * @param inputs The raw action inputs to be sanitized and stored.
+	 * @param sensitiveKeys The list of sensitive input keys that should be sanitized.
+	 */
+	constructor(inputs?: Record<string, unknown>, sensitiveKeys?: string[])
+	/*
+	 * Main constructor implementation handling all overloads.
+	 */
+	constructor(inputsOrSensitiveKeys?: Record<string, unknown> | string[], sensitiveKeys?: string[]) {
+		if (typeof inputsOrSensitiveKeys === 'object' && !Array.isArray(inputsOrSensitiveKeys)) {
+			Object.assign(this, inputsOrSensitiveKeys)
+			if (sensitiveKeys) {
+				this.#_sensitiveKeys.push(...sensitiveKeys)
+			}
+		} else if (Array.isArray(inputsOrSensitiveKeys)) {
+			this.#_sensitiveKeys.push(...inputsOrSensitiveKeys)
 		}
 	}
 	/**
@@ -198,7 +216,9 @@ export abstract class ActionInputs implements DryRun {
 	 * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
 	 *
 	 * @example
+	 * ```ts
 	 * const safeInputs = ActionInputs.safe(inputs, 'token', 'anotherKeyToRemove')
+	 * ```
 	 *
 	 * @param inputs The action inputs object to filter.
 	 * @param keys The keys to remove from the inputs object.
@@ -258,10 +278,12 @@ export interface SimpleRepository extends GitHubRepo {
  * Provides methods to parse and normalize repository information from various sources.
  *
  * @example
+ * ```ts
  * new ActionRepository('owner/repo') // => { owner: 'owner', repo: 'repo' }
  * new ActionRepository('repo') // => { owner: undefined, repo: 'repo' }
  * new ActionRepository('owner/') // => { owner: 'owner', repo: undefined }
  * new ActionRepository({ repo: 'owner/repo' }) // => { owner: 'owner', repo: 'repo' }
+ * ```
  */
 export class ActionRepository implements SimpleRepository {
 	/** The repository name. */

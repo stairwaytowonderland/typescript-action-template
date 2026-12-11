@@ -10,21 +10,29 @@ Welcome to the API docs.
 
 ## Modules
 
-### Barrel
+### #toolkit
 
 | Module | Description |
 | ------ | ------ |
-| [0-index](0-index/README.md) | Barrel file for the GitHub Action. |
-| [#toolkit](toolkit/README.md) | Exports all the modules from the toolkit. |
+| [#toolkit/action](toolkit/action/README.md) | GitHub Action related classes, helper functions and types for the toolkit. |
+| [#toolkit/api](toolkit/api/README.md) | GitHub API related helper functions and types for the toolkit. |
+| [#toolkit/types](toolkit/types/README.md) | Toolkit types for the GitHub Action. |
+| [#toolkit/utils](toolkit/utils/README.md) | Utility functions for the toolkit |
 
-### Main Logic
+### Application
+
+| Module | Description |
+| ------ | ------ |
+| [index](index/README.md) | Barrel file for the GitHub Action. |
+
+### Application Logic
 
 | Module | Description |
 | ------ | ------ |
 | [action](action/README.md) | Action logic |
 | [main](main/README.md) | Main entry for the GitHub Action. |
 
-### Utilities
+### Application Utilities
 
 | Module | Description |
 | ------ | ------ |

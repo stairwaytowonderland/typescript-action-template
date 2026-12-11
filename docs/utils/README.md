@@ -8,6 +8,12 @@
 
 Utility functions for the GitHub Action.
 
+## Example
+
+```ts
+import { sleep } from './utils.js'
+```
+
 ## Functions
 
 | Function | Description |

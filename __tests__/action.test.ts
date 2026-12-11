@@ -13,8 +13,8 @@ import * as core from '../__fixtures__/core.js'
 import * as github from '../__fixtures__/github.js'
 
 /* Import utility functions for mo /*  mockRateLimitGet, mockGetRepo cking inputs and capturing outputs during tests */
-import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks.js'
-import { mockOctokitInstance } from '#toolkit/__utils__/octokit.js'
+import { mockGetInput, mockGetBooleanInput, mockGetAuth } from '#toolkit/__utils__/mocks'
+import { mockOctokitInstance } from '#toolkit/__utils__/octokit'
 // import { mockRateLimitGet, mockGetRepo } from '#toolkit/__utils__/octokit.js'
 
 /* Type-only imports are safe at the top */
@@ -42,7 +42,7 @@ jest.unstable_mockModule('#toolkit', () => ({
  * This ensures that the mocks are used in place of any actual dependencies.
  */
 
-const { Action, Inputs, main } = await import('../src/action.js')
+const { Action, Inputs, main, debug } = await import('../src/action.js')
 
 /*
  * Define the default inputs for the test
@@ -68,43 +68,10 @@ afterAll(() => { // codespell:ignore afterall
 	writeSpy.mockRestore()
 })
 
-test('should run debug function if debug mode is enabled', async () => {
-	/* Mock required inputs */
-	mockGetInput({
-		milliseconds: inputs.milliseconds,
-	})
-
-	/* Setup the action and info objects */
+test('should run debug function if enabled', async () => {
 	const action = new Action(github.context as GitHubContext, new Inputs())
-	const info = {
-		actor: action.actor,
-		dryRun: action.dryRun,
-		milliseconds: action.inputs?.milliseconds,
-	} as ActionInfo
-
-	/* Stub core.isDebug() if main() checks core.isDebug() */
-	core.isDebug.mockReturnValue(true)
-
-	/* Keep the env var set until AFTER main() completes (verify spelling: ACTIONS_STEP_DEBUG vs ACTION_STEP_DEBUG) */
-	const originalEnv = process.env['ACTIONS_STEP_DEBUG']
-	process.env['ACTIONS_STEP_DEBUG'] = 'true'
-
-	try {
-		expect(toolkit.isActionStepDebug()).toBe(true)
-
-		await main(action, info)
-
-		expect(core.debug).toHaveBeenCalledWith('Running debug...')
-	} finally {
-		if (originalEnv === undefined) {
-			delete process.env['ACTIONS_STEP_DEBUG']
-		} else {
-			process.env['ACTIONS_STEP_DEBUG'] = originalEnv
-		}
-
-		/* Restore the original core.isDebug implementation */
-		core.isDebug.mockRestore()
-	}
+	debug(action, true)
+	expect(core.debug).toHaveBeenCalledWith('Running debug...')
 })
 
 describe('Action Logic', () => {

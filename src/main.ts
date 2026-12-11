@@ -4,8 +4,14 @@
  * This file contains the main entry for the GitHub Action,
  * which gathers inputs and invokes the run function.
  *
+ * @example
+ * ```ts
+ * import { run } from './main.js'
+ * run()
+ * ```
+ *
  * @packageDocumentation
- * @category Main Logic
+ * @category Application Logic
  */
 
 import * as core from '@actions/core'
@@ -18,9 +24,13 @@ import { Action, Inputs } from './action.js'
  * @returns An instance of the Inputs class containing the sanitized action inputs.
  */
 export function getInputs() {
-	// Define additional sensitive keys if needed
+	/* Define additional sensitive keys if needed */
 	const sensitiveKeys: string[] = [] // [...Inputs.DEFAULT_SENSITIVE_KEYS]
-	return new Inputs({}, sensitiveKeys)
+	/*
+	 * Gather inputs as an instance of the Inputs class.
+	 */
+	const inputs = new Inputs(sensitiveKeys)
+	return inputs
 }
 
 /**

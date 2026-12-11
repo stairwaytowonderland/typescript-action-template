@@ -1,1 +1,1 @@
-export * from '#toolkit/__fixtures__/core.js'
+export * from '#toolkit/__fixtures__/core'

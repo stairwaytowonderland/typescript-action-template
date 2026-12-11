@@ -10,7 +10,7 @@
 function sleep(ms, msg?): Promise<string | void | undefined>;
 ```
 
-Defined in: [src/utils.ts:15](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/utils.ts#L15)
+Defined in: [src/utils.ts:26](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/utils.ts#L26)
 
 Sleeps for the specified number of milliseconds.
 
@@ -26,6 +26,12 @@ Sleeps for the specified number of milliseconds.
 `Promise`\<`string` \| `void` \| `undefined`\>
 
 A promise that resolves after the specified time.
+
+## Example
+
+```ts
+await sleep(1000, 'Done sleeping')
+```
 
 ## Throws
 

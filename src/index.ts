@@ -3,16 +3,16 @@
  *
  * This file simply imports and runs the main logic of the action.
  *
- * @remarks
- * - The leading zero *("0-")* in the module name is for ordering purposes in the documentation.
- * - It also serves so as not to conflict with the default 'index' file behavior in the documentation.
+ * @example
+ * ```bash
+ * $ node src/index.js
+ * ```
  *
  * @packageDocumentation
- * @module 0-index
- * @category Barrel
+ * @category Application
  */
 
-import run from './main.js'
+import { run } from './main.js'
 
 /* istanbul ignore next */
 run()

@@ -30,7 +30,7 @@
 	"useCodeBlocks": true,
 	"expandObjects": true,
 	"outputFileStrategy": "modules",
-	"entryPoints": ["./*.ts"],
+	"entryPoints": ["./!(index).ts"],
 	"sort": ["kind", "instance-first", "required-first", "alphabetical"],
 	"sortEntryPoints": true,
 	"coverageLabel": "Documented",
@@ -41,5 +41,6 @@
 	"pageTitleTemplates": {
 		"index": "{projectName} Reference"
 	},
+	"displayBasePath": ".",
 	"exclude": ["**/__tests__/**", "**/__fixtures__/**", "**/__utils__/**", "**/docs/**", "**/*.test.ts", "index.ts"]
 }

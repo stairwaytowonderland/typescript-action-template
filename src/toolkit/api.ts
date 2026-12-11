@@ -4,13 +4,21 @@
  * Provides helper functions and types to interact with the GitHub API.
  *
  * @packageDocumentation
+ * @module #toolkit/api
+ * @category #toolkit
  */
 
 import * as core from '@actions/core'
 import * as github from '@actions/github'
 import type { RequestParameters } from '@octokit/types'
 import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'
-import type { GitHubContext, OctokitClient, KnownKeys, UnionMap } from './types.js'
+import type { KnownKeys, UnionMap } from './types.js'
+import type { GitHubContext } from './action.js'
+
+/**
+ * Represents the Octokit client returned by the `getOctokit` function from the `@actions/github` library.
+ */
+export type OctokitClient = ReturnType<typeof github.getOctokit>
 
 /* ========================================================
  * Utility functions for GitHub API interactions
@@ -65,12 +73,22 @@ export async function getAuth(token?: string): Promise<OctokitClient | undefined
 /**
  * Get the issue object from the GitHub context payload.
  *
+ * @example
+ * ```ts
+ * const issue = getIssueFromContext() // Retrieves the issue object from the context
+ * ```
+ *
  * @param context The GitHub context object containing the payload for the current action.
  * @returns The issue object from the GitHub context payload, or undefined if not present.
  */
 export const getIssueFromContext = (context: GitHubContext = github.context) => context.payload.issue
 /**
  * Get the pull request object from the GitHub context payload.
+ *
+ * @example
+ * ```ts
+ * const pr = getPrFromContext() // Retrieves the pull request object from the context
+ * ```
  *
  * @param context The GitHub context object containing the payload for the current action.
  * @returns The pull request object from the GitHub context payload, or undefined if not present.
@@ -113,7 +131,7 @@ export type SearchItemSimple = {
  *
  * > [!NOTE]
  * >
- * > Imported from `@octokit/plugin-rest-endpoint-methods`:
+ * > Leveraging `@octokit/plugin-rest-endpoint-methods`:
  * >
  * > ```ts
  * > import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'

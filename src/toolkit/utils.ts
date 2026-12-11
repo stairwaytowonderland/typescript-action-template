@@ -2,6 +2,8 @@
  * Utility functions for the toolkit
  *
  * @packageDocumentation
+ * @module #toolkit/utils
+ * @category #toolkit
  */
 
 /**

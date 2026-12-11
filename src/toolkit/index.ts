@@ -1,6 +1,8 @@
 /**
  * Exports all the modules from the toolkit.
  *
+ * This barrel file re-exports all the modules from the toolkit for easier imports.
+ *
  * @packageDocumentation
  * @module #toolkit
  * @category Barrel

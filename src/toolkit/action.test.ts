@@ -11,8 +11,7 @@ import { MockActionInputs } from './__fixtures__/action.js'
  * Import the source to be tested
  */
 
-import type { GitHubContext } from './types.js'
-import { ActionRepository, type SimpleRepository } from './action.js'
+import { ActionRepository, type SimpleRepository, type GitHubContext } from './action.js'
 
 /*
  * Mock process.stdout.write to prevent actual console output during tests
@@ -33,7 +32,12 @@ describe('Action Setup', () => {
 			MockActionInputs.DEFAULT_SENSITIVE_KEYS = ['token']
 		})
 
-		test('initializes with sensitive keys', () => {
+		test('initializes with sensitive keys only', () => {
+			const inputs = new MockActionInputs(['token'])
+			expect(inputs).toBeInstanceOf(MockActionInputs)
+		})
+
+		test('initializes with inputs and sensitive keys', () => {
 			const inputs = new MockActionInputs({ token: 'mock-token' }, ['token'])
 			expect(inputs).toBeInstanceOf(MockActionInputs)
 		})

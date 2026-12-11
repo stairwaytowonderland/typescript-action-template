@@ -14,7 +14,7 @@ function main(
 ): Promise<string | void>;
 ```
 
-Defined in: [src/action.ts:71](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L71)
+Defined in: [src/action.ts:90](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/action.ts#L90)
 
 Waits for the specified number of milliseconds as defined in the action's inputs.
 
@@ -34,4 +34,4 @@ Resolves with a string indicating the result of the action.
 
 ## Remarks
 
-**See also:** [OctokitClient](../../toolkit/type-aliases/OctokitClient.md)
+**See also:** [OctokitClient](../../toolkit/api/type-aliases/OctokitClient.md)

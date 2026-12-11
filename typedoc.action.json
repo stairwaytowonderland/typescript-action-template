@@ -15,11 +15,11 @@
 		"Accessor",
 		"TypeAlias"
 	],
-	"entryPoints": ["src/index.ts", "src/main.ts", "src/!(index|main).ts", "src/toolkit/index.ts"],
+	"entryPoints": ["src/index.ts", "src/main.ts", "src/!(index|main).ts", "src/toolkit/!(index).ts"],
 	"entryPointStrategy": "resolve",
 	"sort": ["source-order"],
 	"sortEntryPoints": false,
-	"categoryOrder": ["Barrel", "Main Logic"],
+	"categoryOrder": ["*", "Other"],
 	"coverageLabel": "⌨️ Documented",
 	"coverageColor": "#5330c8",
 	"coverageOutputPath": "./badges/documentation.svg",

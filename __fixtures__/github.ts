@@ -1,1 +1,1 @@
-export * from '#toolkit/__fixtures__/github.js'
+export * from '#toolkit/__fixtures__/github'

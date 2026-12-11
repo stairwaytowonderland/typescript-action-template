@@ -10,6 +10,15 @@ Action logic
 
 Contains the main logic for the GitHub Action
 
+## Example
+
+```ts
+import { Action, Inputs } from './action.js'
+const inputs = new Inputs()
+const action = new Action({ inputs })
+await action.run()
+```
+
 ## Classes
 
 | Class | Description |
@@ -29,10 +38,6 @@ Contains the main logic for the GitHub Action
 | ------ | ------ |
 | [main](functions/main.md) | Waits for the specified number of milliseconds as defined in the action's inputs. |
 | [wait](functions/wait.md) | Waits for a number of milliseconds. |
+| [octokitDemos](functions/octokitDemos.md) | Demonstrates various Octokit API calls and updates the provided ActionInfo object with the results. |
 | [writeJobSummary](functions/writeJobSummary.md) | Writes the job summary to the GitHub Actions summary. |
-
-## References
-
-### default
-
-Renames and re-exports [main](functions/main.md)
+| [debug](functions/debug.md) | Debug function for the action. |

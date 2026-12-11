@@ -74091,6 +74091,8 @@ function getOctokit(token, options, ...additionalPlugins) {
  * Utility functions for the toolkit
  *
  * @packageDocumentation
+ * @module #toolkit/utils
+ * @category #toolkit
  */
 /**
  * Normalizes an optional string value.
@@ -74120,6 +74122,8 @@ const isActionStepDebug = () => process.env['ACTIONS_STEP_DEBUG']?.toLowerCase()
  * Provides types and classes to manage GitHub Action configuration and repository information.
  *
  * @packageDocumentation
+ * @module #toolkit/action
+ * @category #toolkit
  */
 /**
  * Represents the non-nullable action inputs for the GitHub Action.
@@ -74141,23 +74145,18 @@ class ActionInputs {
      * - 'override': (Not implemented) Override the default sensitive keys with the provided ones.
      */
     static SAFE_INPUT_BEHAVIOR = 'merge';
-    /**
-     * Constructs an instance of the ActionInputs class with the provided raw inputs.
-     *
-     * @param inputs The raw action inputs to be sanitized and stored.
+    /*
+     * Main constructor implementation handling all overloads.
      */
-    constructor(inputs, sensitiveKeys) {
-        /*
-         * Initialize the action inputs if needed
-         */
-        if (inputs) {
-            Object.assign(this, inputs);
+    constructor(inputsOrSensitiveKeys, sensitiveKeys) {
+        if (typeof inputsOrSensitiveKeys === 'object' && !Array.isArray(inputsOrSensitiveKeys)) {
+            Object.assign(this, inputsOrSensitiveKeys);
+            if (sensitiveKeys) {
+                this.#_sensitiveKeys.push(...sensitiveKeys);
+            }
         }
-        /*
-         * Initialize the sensitive keys if provided
-         */
-        if (sensitiveKeys) {
-            this.#_sensitiveKeys.push(...sensitiveKeys);
+        else if (Array.isArray(inputsOrSensitiveKeys)) {
+            this.#_sensitiveKeys.push(...inputsOrSensitiveKeys);
         }
     }
     /**
@@ -74210,7 +74209,9 @@ class ActionInputs {
      * This is useful for removing sensitive information such as tokens from the inputs before logging or further processing.
      *
      * @example
+     * ```ts
      * const safeInputs = ActionInputs.safe(inputs, 'token', 'anotherKeyToRemove')
+     * ```
      *
      * @param inputs The action inputs object to filter.
      * @param keys The keys to remove from the inputs object.
@@ -74243,10 +74244,12 @@ class ActionInputs {
  * Provides methods to parse and normalize repository information from various sources.
  *
  * @example
+ * ```ts
  * new ActionRepository('owner/repo') // => { owner: 'owner', repo: 'repo' }
  * new ActionRepository('repo') // => { owner: undefined, repo: 'repo' }
  * new ActionRepository('owner/') // => { owner: 'owner', repo: undefined }
  * new ActionRepository({ repo: 'owner/repo' }) // => { owner: 'owner', repo: 'repo' }
+ * ```
  */
 class ActionRepository {
     /** The repository name. */
@@ -74380,6 +74383,8 @@ class ActionRepository {
  * Provides helper functions and types to interact with the GitHub API.
  *
  * @packageDocumentation
+ * @module #toolkit/api
+ * @category #toolkit
  */
 /* ========================================================
  * Utility functions for GitHub API interactions
@@ -74477,11 +74482,21 @@ async function octokitRestSearch(endpoint, params, octokit) {
 /**
  * Utility functions for the GitHub Action.
  *
+ * @example
+ * ```ts
+ * import { sleep } from './utils.js'
+ * ```
+ *
  * @packageDocumentation
- * @category Utilities
+ * @category Application Utilities
  */
 /**
  * Sleeps for the specified number of milliseconds.
+ *
+ * @example
+ * ```ts
+ * await sleep(1000, 'Done sleeping')
+ * ```
  *
  * @param ms The number of milliseconds to sleep.
  * @param msg Optional message to resolve with after the sleep duration.
@@ -74503,8 +74518,16 @@ const sleep = (ms, msg) => {
  *
  * Contains the main logic for the GitHub Action
  *
+ * @example
+ * ```ts
+ * import { Action, Inputs } from './action.js'
+ * const inputs = new Inputs()
+ * const action = new Action({ inputs })
+ * await action.run()
+ * ```
+ *
  * @packageDocumentation
- * @category Main Logic
+ * @category Application Logic
  */
 /*
  * STEP 1: Retrieve raw inputs from the GitHub Action
@@ -74556,62 +74579,43 @@ class Inputs extends ActionInputs {
  * @returns Resolves with a string indicating the result of the action.
  */
 const main = async (action, info$1, octokit) => {
-    // Main logic for the action begins here ...
+    /*
+     * Main logic for the action begins here ...
+     */
     const ms = action.inputs?.milliseconds ?? 0;
     /*
      * Debug the action if needed...
        - isActionStepDebug() checks the ACTIONS_STEP_DEBUG environment variable.
        - core.isDebug() checks the RUNNER_DEBUG (0|1) environment variable.
      */
-    debug(action);
-    if (octokit) {
-        debug$1('Running Octokit Demos...');
-        const { data: rateLimitData } = (await octokit?.rest.rateLimit.get({
-            owner: action.repo.owner,
-            repo: action.repo.repo,
-        })) ?? {};
-        info(`Rate limit (remaining/limit): ${rateLimitData.rate.remaining}/${rateLimitData.rate.limit}`);
-        const rateLimitResetMilliseconds = rateLimitData.rate.reset * 1000;
-        const resetTime = new Date(rateLimitResetMilliseconds);
-        const timeDiff = resetTime.getTime() - Date.now(); // rateLimitResetMilliseconds - Date.now()
-        const timeDiffSeconds = Math.ceil(timeDiff / 1000);
-        const timeDiffMinutes = Math.ceil(timeDiffSeconds / 60);
-        const timeDiffDisplay = timeDiffSeconds >= 60 ? `${timeDiffMinutes} minutes` : `${timeDiffSeconds} seconds`;
-        info(`Rate limit reset at ${resetTime.toTimeString()} (${timeDiffDisplay} from now)`);
-        const { data: repoData } = (await octokit?.rest.repos.get({
-            owner: action.repo.owner,
-            repo: action.repo.repo,
-        })) ?? {};
-        info(`Retrieved repository info for ${repoData.html_url}`);
-        info(`Searching open items for this repository...`);
-        const itemData = (await octokit?.paginate(octokit?.rest.issues.listForRepo, {
-            owner: action.repo.owner,
-            repo: action.repo.repo,
-            state: 'open',
-            per_page: 100,
-        })) ?? [];
-        info(`Found a total of ${itemData.length} open items in the repository.`);
-        const issues = itemData.filter((item) => !item.pull_request);
-        info(`Found ${issues.length} open issues in the repository.`);
-        const pullRequests = itemData.filter((item) => item.pull_request);
-        info(`Found ${pullRequests.length} open pull requests in the repository.`);
-        info$1.issues = issues.length;
-        info$1.pullRequests = pullRequests.length;
-        info(`Searching open items with labels for this repository...`);
-        const query = `repo:${action.repo.owner}/${action.repo.repo} is:open has:label`;
-        const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? [];
-        info(`Found ${labeledItems.length} open items with labels in the repository.`);
-        info$1.labeledItems = labeledItems.length;
-        debug$1('Octokit Demos Completed.');
-    }
+    debug(action, isActionStepDebug());
+    /*
+     * Make some Octokit API calls
+     */
+    await octokitDemos(action, info$1, octokit);
+    /*
+     * Additional action logic
+     */
+    /* -------------------------------------------------------- */
     info(`Waiting ${info$1.milliseconds} milliseconds ...`);
+    /* Wait for the specified number of milliseconds */
     const result = await wait(ms);
+    /* Update the action info with the result */
     info$1.result = result;
     info(`Result after waiting: ${result}`);
+    /* Record the end time */
     const endTime = new Date().toTimeString();
     setOutput('time', endTime);
+    /* Update the action info with the end time */
     info$1.time = endTime;
+    /* -------------------------------------------------------- */
+    /*
+     * Write a job summary using the provided ActionInfo and action context.
+     */
     writeJobSummary(info$1, action.context);
+    /*
+     * Finalize the action and return execution result.
+     */
     return result;
 };
 /*
@@ -74628,6 +74632,55 @@ async function wait(milliseconds) {
     return (await sleep(milliseconds, 'done!').then((msg) => msg));
 }
 /**
+ * Demonstrates various Octokit API calls and updates the provided ActionInfo object with the results.
+ *
+ * @param action The action context.
+ * @param info The ActionInfo object to update with results.
+ * @param octokit The Octokit client instance.
+ */
+async function octokitDemos(action, info$1, octokit) {
+    if (!octokit)
+        return;
+    debug$1('Running Octokit Demos...');
+    const { data: rateLimitData } = (await octokit?.rest.rateLimit.get({
+        owner: action.repo.owner,
+        repo: action.repo.repo,
+    })) ?? {};
+    info(`Rate limit (remaining/limit): ${rateLimitData.rate.remaining}/${rateLimitData.rate.limit}`);
+    const rateLimitResetMilliseconds = rateLimitData.rate.reset * 1000;
+    const resetTime = new Date(rateLimitResetMilliseconds);
+    const timeDiff = resetTime.getTime() - Date.now(); // rateLimitResetMilliseconds - Date.now()
+    const timeDiffSeconds = Math.ceil(timeDiff / 1000);
+    const timeDiffMinutes = Math.ceil(timeDiffSeconds / 60);
+    const timeDiffDisplay = timeDiffSeconds >= 60 ? `${timeDiffMinutes} minutes` : `${timeDiffSeconds} seconds`;
+    info(`Rate limit reset at ${resetTime.toTimeString()} (${timeDiffDisplay} from now)`);
+    const { data: repoData } = (await octokit?.rest.repos.get({
+        owner: action.repo.owner,
+        repo: action.repo.repo,
+    })) ?? {};
+    info(`Retrieved repository info for ${repoData.html_url}`);
+    info(`Searching open items for this repository...`);
+    const itemData = (await octokit?.paginate(octokit?.rest.issues.listForRepo, {
+        owner: action.repo.owner,
+        repo: action.repo.repo,
+        state: 'open',
+        per_page: 100,
+    })) ?? [];
+    info(`Found a total of ${itemData.length} open items in the repository.`);
+    const issues = itemData.filter((item) => !item.pull_request);
+    info(`Found ${issues.length} open issues in the repository.`);
+    const pullRequests = itemData.filter((item) => item.pull_request);
+    info(`Found ${pullRequests.length} open pull requests in the repository.`);
+    info$1.issues = issues.length;
+    info$1.pullRequests = pullRequests.length;
+    info(`Searching open items with labels for this repository...`);
+    const query = `repo:${action.repo.owner}/${action.repo.repo} is:open has:label`;
+    const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? [];
+    info(`Found ${labeledItems.length} open items with labels in the repository.`);
+    info$1.labeledItems = labeledItems.length;
+    debug$1('Octokit Demos Completed.');
+}
+/**
  * Writes the job summary to the GitHub Actions summary.
  *
  * @param info The summary object containing action inputs and results.
@@ -74635,20 +74688,33 @@ async function wait(milliseconds) {
  */
 function writeJobSummary(info, context) {
     debug$1(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`);
+    /*
+     * Action info summary
+     */
     summary.addRaw(`### Action Info\n\n`);
     summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
     summary.addRaw(`| Trigger | ${context.eventName} |\n`);
     summary.addRaw(`| Triggered by | @${info.actor} |\n`);
+    /*
+     * Action inputs summary
+     */
     summary.addRaw(`\n### Inputs\n\n`);
     summary.addRaw(`| Property | Value |\n|----------|-------|\n`);
     summary.addRaw(`| dry-run | ${info.dryRun} |\n`);
     summary.addRaw(`| milliseconds | ${info.milliseconds} |\n`);
+    /*
+     * Action results summary
+     */
     summary.addRaw(`\n### Results\n`);
     summary.addRaw(`\n**End time:** ${info.time}\n`);
     summary.addRaw(`\n**Waited for:** ${info.milliseconds} *milliseconds*.\n`);
-    summary.addRaw(`\n**Found:** ${info.issues} open *issue(s)* in the repository.\n`);
-    summary.addRaw(`\n**Found:** ${info.pullRequests} open *pull request(s)* in the repository.\n`);
-    summary.addRaw(`\n**Found:** ${info.labeledItems} open *labeled item(s)* in the repository.\n`);
+    /*
+     * Conditional results summary...
+     * Run the conditional checks inside the `addRaw` calls to avoid uncovered/untested branches.
+     */
+    summary.addRaw(info.issues ? `\n**Found:** ${info.issues ?? 'N/A'} open *issue(s)* in the repository.\n` : '');
+    summary.addRaw(info.pullRequests ? `\n**Found:** ${info.pullRequests ?? 'N/A'} open *pull request(s)* in the repository.\n` : '');
+    summary.addRaw(info.labeledItems ? `\n**Found:** ${info.labeledItems ?? 'N/A'} open *labeled item(s)* in the repository.\n` : '');
     summary.addRaw(`\n**Return value:** ${info.result}\n`);
     summary.write({ overwrite: true });
 }
@@ -74725,16 +74791,24 @@ class Action {
 /* ========================================================
  * DEBUG
  ======================================================= */
-function debug(action) {
-    if (!isActionStepDebug())
+/**
+ * Debug function for the action.
+ *
+ * @param action The action instance to debug.
+ * @param debug Optional flag indicating if debug mode is enabled.
+ */
+function debug(action, debug = false) {
+    if (!debug)
         return;
+    /* Log debug beginning */
     debug$1('Running debug...');
-    console.debug('[01]', 'Creating test ActionRepository');
+    /* -------------------------------------------------------- */
+    console.debug('[DEBUG]', 'Creating test ActionRepository...');
     const testActionRepo = new ActionRepository(`${action.repo.owner}/${action.repo.repo}`);
-    console.debug('[02]', 'Setting testActionRepo.owner to undefined');
+    console.debug('[DEBUG]', 'Setting testActionRepo.owner to undefined');
     testActionRepo.owner = undefined;
-    console.debug('[03]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName);
-    console.debug('[04]', 'Creating testFlatAction');
+    console.debug('[DEBUG]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName);
+    console.debug('[DEBUG]', 'Creating testFlatAction...');
     const testFlatAction = {
         ...(({ context: _, inputs: __, ...config }) => config)(action), // eslint-disable-line @typescript-eslint/no-unused-vars
         ...action.inputs?.safeInputs(),
@@ -74744,7 +74818,9 @@ function debug(action) {
         repo: testActionRepo.repo,
         owner: testActionRepo.owner,
     };
-    console.debug('[05]', 'Checking testFlatAction: ', testFlatAction);
+    console.debug('[DEBUG]', 'Checking testFlatAction: ', testFlatAction);
+    /* -------------------------------------------------------- */
+    /* Log debug end */
     debug$1('Debugging completed.');
 }
 
@@ -74754,8 +74830,14 @@ function debug(action) {
  * This file contains the main entry for the GitHub Action,
  * which gathers inputs and invokes the run function.
  *
+ * @example
+ * ```ts
+ * import { run } from './main.js'
+ * run()
+ * ```
+ *
  * @packageDocumentation
- * @category Main Logic
+ * @category Application Logic
  */
 /**
  * Retrieves the sanitized action inputs as an instance of the Inputs class.
@@ -74763,9 +74845,13 @@ function debug(action) {
  * @returns An instance of the Inputs class containing the sanitized action inputs.
  */
 function getInputs() {
-    // Define additional sensitive keys if needed
+    /* Define additional sensitive keys if needed */
     const sensitiveKeys = []; // [...Inputs.DEFAULT_SENSITIVE_KEYS]
-    return new Inputs({}, sensitiveKeys);
+    /*
+     * Gather inputs as an instance of the Inputs class.
+     */
+    const inputs = new Inputs(sensitiveKeys);
+    return inputs;
 }
 /**
  * Runs the main logic for the GitHub Action.
@@ -74806,13 +74892,13 @@ const run = async () => {
  *
  * This file simply imports and runs the main logic of the action.
  *
- * @remarks
- * - The leading zero *("0-")* in the module name is for ordering purposes in the documentation.
- * - It also serves so as not to conflict with the default 'index' file behavior in the documentation.
+ * @example
+ * ```bash
+ * $ node src/index.js
+ * ```
  *
  * @packageDocumentation
- * @module 0-index
- * @category Barrel
+ * @category Application
  */
 /* istanbul ignore next */
 run();

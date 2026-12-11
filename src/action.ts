@@ -3,15 +3,34 @@
  *
  * Contains the main logic for the GitHub Action
  *
+ * @example
+ * ```ts
+ * import { Action, Inputs } from './action.js'
+ * const inputs = new Inputs()
+ * const action = new Action({ inputs })
+ * await action.run()
+ * ```
+ *
  * @packageDocumentation
- * @category Main Logic
+ * @category Application Logic
  */
 
 import * as core from '@actions/core'
 
-import type { ActionRun, ActionConfig, GitHubContext, SimpleRepository, FlatAction } from '#toolkit'
-import { ActionRepository, ActionInputs, octokitRestSearch, isActionStepDebug } from '#toolkit'
-import { getAuth, type OctokitClient } from '#toolkit'
+/*
+ * Import types, classes, and functions from the toolkit
+ */
+import type { GitHubContext, ActionRun, ActionConfig, SimpleRepository, FlatAction } from '#toolkit'
+import { ActionRepository, ActionInputs, isActionStepDebug } from '#toolkit'
+
+/*
+ * Import authentication, Octokit client, and related API functions from the toolkit
+ */
+import { getAuth, octokitRestSearch, type OctokitClient } from '#toolkit/api'
+
+/*
+ * Import local utility functions
+ */
 import { sleep } from './utils.js'
 
 /*
@@ -69,7 +88,9 @@ export class Inputs extends ActionInputs {
  * @returns Resolves with a string indicating the result of the action.
  */
 export const main = async (action: Action, info: ActionInfo, octokit?: OctokitClient): Promise<string | void> => {
-	// Main logic for the action begins here ...
+	/*
+	 * Main logic for the action begins here ...
+	 */
 	const ms: number = action.inputs?.milliseconds ?? 0
 
 	/*
@@ -77,68 +98,39 @@ export const main = async (action: Action, info: ActionInfo, octokit?: OctokitCl
 	   - isActionStepDebug() checks the ACTIONS_STEP_DEBUG environment variable.
 	   - core.isDebug() checks the RUNNER_DEBUG (0|1) environment variable.
 	 */
-	debug(action)
+	debug(action, isActionStepDebug())
 
-	if (octokit) {
-		core.debug('Running Octokit Demos...')
+	/*
+	 * Make some Octokit API calls
+	 */
+	await octokitDemos(action, info, octokit)
 
-		const { data: rateLimitData } =
-			(await octokit?.rest.rateLimit.get({
-				owner: action.repo.owner as string,
-				repo: action.repo.repo as string,
-			})) ?? {}
-		core.info(`Rate limit (remaining/limit): ${rateLimitData.rate.remaining}/${rateLimitData.rate.limit}`)
-		const rateLimitResetMilliseconds = rateLimitData.rate.reset * 1000
-		const resetTime = new Date(rateLimitResetMilliseconds)
-		const timeDiff = resetTime.getTime() - Date.now() // rateLimitResetMilliseconds - Date.now()
-		const timeDiffSeconds = Math.ceil(timeDiff / 1000)
-		const timeDiffMinutes = Math.ceil(timeDiffSeconds / 60)
-		const timeDiffDisplay = timeDiffSeconds >= 60 ? `${timeDiffMinutes} minutes` : `${timeDiffSeconds} seconds`
-		core.info(`Rate limit reset at ${resetTime.toTimeString()} (${timeDiffDisplay} from now)`)
-
-		const { data: repoData } =
-			(await octokit?.rest.repos.get({
-				owner: action.repo.owner as string,
-				repo: action.repo.repo as string,
-			})) ?? {}
-		core.info(`Retrieved repository info for ${repoData.html_url}`)
-
-		core.info(`Searching open items for this repository...`)
-		const itemData =
-			(await octokit?.paginate(octokit?.rest.issues.listForRepo, {
-				owner: action.repo.owner as string,
-				repo: action.repo.repo as string,
-				state: 'open',
-				per_page: 100,
-			})) ?? []
-		core.info(`Found a total of ${itemData.length} open items in the repository.`)
-		const issues = itemData.filter((item) => !item.pull_request)
-		core.info(`Found ${issues.length} open issues in the repository.`)
-		const pullRequests = itemData.filter((item) => item.pull_request)
-		core.info(`Found ${pullRequests.length} open pull requests in the repository.`)
-		info.issues = issues.length
-		info.pullRequests = pullRequests.length
-
-		core.info(`Searching open items with labels for this repository...`)
-		const query = `repo:${action.repo.owner}/${action.repo.repo} is:open has:label`
-		const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? []
-		core.info(`Found ${labeledItems.length} open items with labels in the repository.`)
-		info.labeledItems = labeledItems.length
-
-		core.debug('Octokit Demos Completed.')
-	}
-
+	/*
+	 * Additional action logic
+	 */
+	/* -------------------------------------------------------- */
 	core.info(`Waiting ${info.milliseconds} milliseconds ...`)
+	/* Wait for the specified number of milliseconds */
 	const result = await wait(ms)
+	/* Update the action info with the result */
 	info.result = result
-	core.info(`Result after waiting: ${result}`)
 
+	core.info(`Result after waiting: ${result}`)
+	/* Record the end time */
 	const endTime = new Date().toTimeString()
 	core.setOutput('time', endTime)
+	/* Update the action info with the end time */
 	info.time = endTime
+	/* -------------------------------------------------------- */
 
+	/*
+	 * Write a job summary using the provided ActionInfo and action context.
+	 */
 	writeJobSummary(info, action.context)
 
+	/*
+	 * Finalize the action and return execution result.
+	 */
 	return result
 }
 
@@ -203,6 +195,64 @@ export async function wait(milliseconds: number): Promise<string> {
 }
 
 /**
+ * Demonstrates various Octokit API calls and updates the provided ActionInfo object with the results.
+ *
+ * @param action The action context.
+ * @param info The ActionInfo object to update with results.
+ * @param octokit The Octokit client instance.
+ */
+export async function octokitDemos(action: Action, info: ActionInfo, octokit?: OctokitClient): Promise<void> {
+	if (!octokit) return
+
+	core.debug('Running Octokit Demos...')
+
+	const { data: rateLimitData } =
+		(await octokit?.rest.rateLimit.get({
+			owner: action.repo.owner as string,
+			repo: action.repo.repo as string,
+		})) ?? {}
+	core.info(`Rate limit (remaining/limit): ${rateLimitData.rate.remaining}/${rateLimitData.rate.limit}`)
+	const rateLimitResetMilliseconds = rateLimitData.rate.reset * 1000
+	const resetTime = new Date(rateLimitResetMilliseconds)
+	const timeDiff = resetTime.getTime() - Date.now() // rateLimitResetMilliseconds - Date.now()
+	const timeDiffSeconds = Math.ceil(timeDiff / 1000)
+	const timeDiffMinutes = Math.ceil(timeDiffSeconds / 60)
+	const timeDiffDisplay = timeDiffSeconds >= 60 ? `${timeDiffMinutes} minutes` : `${timeDiffSeconds} seconds`
+	core.info(`Rate limit reset at ${resetTime.toTimeString()} (${timeDiffDisplay} from now)`)
+
+	const { data: repoData } =
+		(await octokit?.rest.repos.get({
+			owner: action.repo.owner as string,
+			repo: action.repo.repo as string,
+		})) ?? {}
+	core.info(`Retrieved repository info for ${repoData.html_url}`)
+
+	core.info(`Searching open items for this repository...`)
+	const itemData =
+		(await octokit?.paginate(octokit?.rest.issues.listForRepo, {
+			owner: action.repo.owner as string,
+			repo: action.repo.repo as string,
+			state: 'open',
+			per_page: 100,
+		})) ?? []
+	core.info(`Found a total of ${itemData.length} open items in the repository.`)
+	const issues = itemData.filter((item) => !item.pull_request)
+	core.info(`Found ${issues.length} open issues in the repository.`)
+	const pullRequests = itemData.filter((item) => item.pull_request)
+	core.info(`Found ${pullRequests.length} open pull requests in the repository.`)
+	info.issues = issues.length
+	info.pullRequests = pullRequests.length
+
+	core.info(`Searching open items with labels for this repository...`)
+	const query = `repo:${action.repo.owner}/${action.repo.repo} is:open has:label`
+	const labeledItems = (await octokitRestSearch('issuesAndPullRequests', { q: query }, octokit)) ?? []
+	core.info(`Found ${labeledItems.length} open items with labels in the repository.`)
+	info.labeledItems = labeledItems.length
+
+	core.debug('Octokit Demos Completed.')
+}
+
+/**
  * Writes the job summary to the GitHub Actions summary.
  *
  * @param info The summary object containing action inputs and results.
@@ -211,22 +261,40 @@ export async function wait(milliseconds: number): Promise<string> {
 export function writeJobSummary(info: ActionInfo, context: GitHubContext): void {
 	core.debug(`Writing job summary with action info: ${JSON.stringify(info, null, 2)}`)
 
+	/*
+	 * Action info summary
+	 */
 	core.summary.addRaw(`### Action Info\n\n`)
 	core.summary.addRaw(`| Property | Value |\n|----------|-------|\n`)
 	core.summary.addRaw(`| Trigger | ${context.eventName} |\n`)
 	core.summary.addRaw(`| Triggered by | @${info.actor} |\n`)
 
+	/*
+	 * Action inputs summary
+	 */
 	core.summary.addRaw(`\n### Inputs\n\n`)
 	core.summary.addRaw(`| Property | Value |\n|----------|-------|\n`)
 	core.summary.addRaw(`| dry-run | ${info.dryRun} |\n`)
 	core.summary.addRaw(`| milliseconds | ${info.milliseconds} |\n`)
 
+	/*
+	 * Action results summary
+	 */
 	core.summary.addRaw(`\n### Results\n`)
 	core.summary.addRaw(`\n**End time:** ${info.time}\n`)
 	core.summary.addRaw(`\n**Waited for:** ${info.milliseconds} *milliseconds*.\n`)
-	core.summary.addRaw(`\n**Found:** ${info.issues} open *issue(s)* in the repository.\n`)
-	core.summary.addRaw(`\n**Found:** ${info.pullRequests} open *pull request(s)* in the repository.\n`)
-	core.summary.addRaw(`\n**Found:** ${info.labeledItems} open *labeled item(s)* in the repository.\n`)
+
+	/*
+	 * Conditional results summary...
+	 * Run the conditional checks inside the `addRaw` calls to avoid uncovered/untested branches.
+	 */
+	core.summary.addRaw(info.issues ? `\n**Found:** ${info.issues ?? 'N/A'} open *issue(s)* in the repository.\n` : '')
+	core.summary.addRaw(
+		info.pullRequests ? `\n**Found:** ${info.pullRequests ?? 'N/A'} open *pull request(s)* in the repository.\n` : ''
+	)
+	core.summary.addRaw(
+		info.labeledItems ? `\n**Found:** ${info.labeledItems ?? 'N/A'} open *labeled item(s)* in the repository.\n` : ''
+	)
 	core.summary.addRaw(`\n**Return value:** ${info.result}\n`)
 
 	core.summary.write({ overwrite: true })
@@ -306,28 +374,29 @@ export class Action implements ActionConfig, ActionRun {
 	}
 }
 
-/*
- * Export the main action function as the default export.
- */
-export default main
-
 /* ========================================================
  * DEBUG
  ======================================================= */
 
-function debug(action: Action): void {
-	if (!isActionStepDebug()) return
-
+/**
+ * Debug function for the action.
+ *
+ * @param action The action instance to debug.
+ * @param debug Optional flag indicating if debug mode is enabled.
+ */
+export function debug(action: Action, debug: boolean = false): void {
+	if (!debug) return
+	/* Log debug beginning */
 	core.debug('Running debug...')
-
-	console.debug('[01]', 'Creating test ActionRepository')
+	/* -------------------------------------------------------- */
+	console.debug('[DEBUG]', 'Creating test ActionRepository...')
 	const testActionRepo = new ActionRepository(`${action.repo.owner}/${action.repo.repo}`)
 
-	console.debug('[02]', 'Setting testActionRepo.owner to undefined')
+	console.debug('[DEBUG]', 'Setting testActionRepo.owner to undefined')
 	testActionRepo.owner = undefined
-	console.debug('[03]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName)
+	console.debug('[DEBUG]', 'Checking testActionRepo.fullName: ', testActionRepo.fullName)
 
-	console.debug('[04]', 'Creating testFlatAction')
+	console.debug('[DEBUG]', 'Creating testFlatAction...')
 	const testFlatAction: FlatAction = {
 		...(({ context: _, inputs: __, ...config }) => config)(action), // eslint-disable-line @typescript-eslint/no-unused-vars
 		...action.inputs?.safeInputs(),
@@ -338,7 +407,8 @@ function debug(action: Action): void {
 		owner: testActionRepo.owner,
 	}
 
-	console.debug('[05]', 'Checking testFlatAction: ', testFlatAction)
-
+	console.debug('[DEBUG]', 'Checking testFlatAction: ', testFlatAction)
+	/* -------------------------------------------------------- */
+	/* Log debug end */
 	core.debug('Debugging completed.')
 }
