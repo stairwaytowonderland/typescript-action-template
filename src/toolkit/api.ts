@@ -131,7 +131,7 @@ export type SearchItemSimple = {
  *
  * > [!NOTE]
  * >
- * > Leveraging `@octokit/plugin-rest-endpoint-methods`:
+ * > Leverages `@octokit/plugin-rest-endpoint-methods`:
  * >
  * > ```ts
  * > import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'
@@ -171,6 +171,7 @@ export type RawSearchParamsClean<E extends SearchEndpoint> = Omit<
  *
  * - {@link RawSearchParams}
  * - {@link SearchEndpoint}
+ * - {@link UnionMap}
  */
 export type CombinedSearchParams = UnionMap<RawSearchParams<SearchEndpoint>>
 /**
@@ -181,6 +182,8 @@ export type CombinedSearchParams = UnionMap<RawSearchParams<SearchEndpoint>>
  *
  * - {@link RawSearchParamsClean}
  * - {@link SearchEndpoint}
+ * - {@link UnionMap}
+ * - {@link CombinedSearchParams}
  */
 export type CombinedSearchParamsClean = UnionMap<RawSearchParamsClean<SearchEndpoint>>
 /**
@@ -195,6 +198,11 @@ export interface SearchParamsMap extends CombinedSearchParams {
  *
  * @remarks
  * See {@link SearchParamsMap} for the available query parameters.
+ *
+ * **See also:**
+ *
+ * - {@link SearchEndpoint}
+ * - {@link RawSearchParams}
  */
 export type SearchParams<E extends SearchEndpoint> = Pick<
 	SearchParamsMap,
@@ -231,6 +239,12 @@ export interface SearchItemMap extends UnionMap<RawSearchItem<SearchEndpoint>> {
  *
  * @remarks
  * **See also:** {@link RawSearchItem}
+ *
+ * **See also:**
+ *
+ * - {@link SearchEndpoint}
+ * - {@link RawSearchItem}
+ * - {@link SearchItemMap}
  */
 export type SearchItem<E extends SearchEndpoint> = Pick<
 	SearchItemMap,

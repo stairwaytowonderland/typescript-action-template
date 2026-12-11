@@ -10,7 +10,7 @@
 type CombinedSearchParamsClean = UnionMap<RawSearchParamsClean<SearchEndpoint>>;
 ```
 
-Defined in: [src/toolkit/api.ts:185](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L185)
+Defined in: [src/toolkit/api.ts:188](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L188)
 
 Similar to `CombinedSearchParams`, but uses `RawSearchParamsClean` to exclude deprecated properties.
 
@@ -20,3 +20,5 @@ Similar to `CombinedSearchParams`, but uses `RawSearchParamsClean` to exclude de
 
 - [RawSearchParamsClean](RawSearchParamsClean.md)
 - [SearchEndpoint](SearchEndpoint.md)
+- [UnionMap](../../types/type-aliases/UnionMap.md)
+- [CombinedSearchParams](CombinedSearchParams.md)

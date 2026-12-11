@@ -16,7 +16,7 @@ Represents the available search endpoints in the GitHub REST API.
 
 > [!NOTE]
 >
-> Leveraging `@octokit/plugin-rest-endpoint-methods`:
+> Leverages `@octokit/plugin-rest-endpoint-methods`:
 >
 > ```ts
 > import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'

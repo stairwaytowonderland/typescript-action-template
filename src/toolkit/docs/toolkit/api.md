@@ -14,7 +14,7 @@ Provides helper functions and types to interact with the GitHub API.
 
 ### SearchItemMap
 
-Defined in: [api.ts:227](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L227)
+Defined in: [api.ts:235](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L235)
 
 Response item attributes returned across GitHub search endpoints.
 
@@ -245,7 +245,7 @@ Response item attributes returned across GitHub search endpoints.
 
 ### SearchParamsMap
 
-Defined in: [api.ts:189](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L189)
+Defined in: [api.ts:192](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L192)
 
 Query parameters accepted across GitHub search endpoints.
 
@@ -257,7 +257,7 @@ Query parameters accepted across GitHub search endpoints.
 
 | Property | Type | Description | Overrides | Inherited from | Defined in |
 | ------ | ------ | ------ | ------ | ------ | ------ |
-| <a id="q"></a> `q` | `string` | The search query string. | `CombinedSearchParams.q` | - | [api.ts:191](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L191) |
+| <a id="q"></a> `q` | `string` | The search query string. | `CombinedSearchParams.q` | - | [api.ts:194](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L194) |
 | <a id="advanced_search"></a> `advanced_search?` | `string` | - | - | `CombinedSearchParams.advanced_search` |  |
 | <a id="order"></a> `order?` | `"desc"` \| `"asc"` | - | - | `CombinedSearchParams.order` |  |
 | <a id="page"></a> `page?` | `number` | - | - | `CombinedSearchParams.page` |  |
@@ -273,7 +273,7 @@ Query parameters accepted across GitHub search endpoints.
 type CombinedSearchParams = UnionMap<RawSearchParams<SearchEndpoint>>;
 ```
 
-Defined in: [api.ts:175](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L175)
+Defined in: [api.ts:176](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L176)
 
 Combines the raw search parameters for all search endpoints into a single type.
 
@@ -283,6 +283,7 @@ Combines the raw search parameters for all search endpoints into a single type.
 
 - [RawSearchParams](#rawsearchparams)
 - [SearchEndpoint](#searchendpoint)
+- [UnionMap](types.md#unionmap)
 
 ***
 
@@ -292,7 +293,7 @@ Combines the raw search parameters for all search endpoints into a single type.
 type CombinedSearchParamsClean = UnionMap<RawSearchParamsClean<SearchEndpoint>>;
 ```
 
-Defined in: [api.ts:185](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L185)
+Defined in: [api.ts:188](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L188)
 
 Similar to `CombinedSearchParams`, but uses `RawSearchParamsClean` to exclude deprecated properties.
 
@@ -302,6 +303,8 @@ Similar to `CombinedSearchParams`, but uses `RawSearchParamsClean` to exclude de
 
 - [RawSearchParamsClean](#rawsearchparamsclean)
 - [SearchEndpoint](#searchendpoint)
+- [UnionMap](types.md#unionmap)
+- [CombinedSearchParams](#combinedsearchparams)
 
 ***
 
@@ -323,7 +326,7 @@ Represents the Octokit client returned by the `getOctokit` function from the `@a
 type RawSearchItem<E> = KnownKeys<RestEndpointMethodTypes["search"][E]["response"]["data"]["items"][number]>;
 ```
 
-Defined in: [api.ts:213](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L213)
+Defined in: [api.ts:221](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L221)
 
 Represents the raw search item attributes for a specific search endpoint.
 
@@ -404,7 +407,7 @@ Represents the available search endpoints in the GitHub REST API.
 
 > [!NOTE]
 >
-> Leveraging `@octokit/plugin-rest-endpoint-methods`:
+> Leverages `@octokit/plugin-rest-endpoint-methods`:
 >
 > ```ts
 > import type { RestEndpointMethodTypes } from '@octokit/plugin-rest-endpoint-methods'
@@ -418,7 +421,7 @@ Represents the available search endpoints in the GitHub REST API.
 type SearchItem<E> = Pick<SearchItemMap, Extract<keyof SearchItemMap, keyof RawSearchItem<E>>> & RawSearchItem<E>;
 ```
 
-Defined in: [api.ts:235](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L235)
+Defined in: [api.ts:249](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L249)
 
 Represents a search result item for a specific search endpoint.
 See [SearchItemMap](#searchitemmap) for the derived result item attributes.
@@ -432,6 +435,12 @@ See [SearchItemMap](#searchitemmap) for the derived result item attributes.
 #### Remarks
 
 **See also:** [RawSearchItem](#rawsearchitem)
+
+**See also:**
+
+- [SearchEndpoint](#searchendpoint)
+- [RawSearchItem](#rawsearchitem)
+- [SearchItemMap](#searchitemmap)
 
 ***
 
@@ -480,7 +489,7 @@ Represents a single (simple) search result item from the GitHub API.
 type SearchParams<E> = Pick<SearchParamsMap, Extract<keyof SearchParamsMap, keyof RawSearchParams<E>>> & RawSearchParams<E>;
 ```
 
-Defined in: [api.ts:199](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L199)
+Defined in: [api.ts:207](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L207)
 
 Represents the search parameters for a specific search endpoint.
 
@@ -493,6 +502,11 @@ Represents the search parameters for a specific search endpoint.
 #### Remarks
 
 See [SearchParamsMap](#searchparamsmap) for the available query parameters.
+
+**See also:**
+
+- [SearchEndpoint](#searchendpoint)
+- [RawSearchParams](#rawsearchparams)
 
 ## Functions
 
@@ -655,7 +669,7 @@ function octokitRestSearch<E>(
 ): Promise<SearchItem<E>[]>;
 ```
 
-Defined in: [api.ts:267](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L267)
+Defined in: [api.ts:281](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L281)
 
 Executes a search query against the specified GitHub REST API search endpoint.
 

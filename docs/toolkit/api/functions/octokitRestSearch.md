@@ -14,7 +14,7 @@ function octokitRestSearch<E>(
 ): Promise<SearchItem<E>[]>;
 ```
 
-Defined in: [src/toolkit/api.ts:267](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L267)
+Defined in: [src/toolkit/api.ts:281](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L281)
 
 Executes a search query against the specified GitHub REST API search endpoint.
 

@@ -6,7 +6,7 @@
 
 # Interface: SearchParamsMap
 
-Defined in: [src/toolkit/api.ts:189](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L189)
+Defined in: [src/toolkit/api.ts:192](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L192)
 
 Query parameters accepted across GitHub search endpoints.
 
@@ -114,7 +114,7 @@ repository_id?: number;
 q: string;
 ```
 
-Defined in: [src/toolkit/api.ts:191](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L191)
+Defined in: [src/toolkit/api.ts:194](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L194)
 
 The search query string.
 

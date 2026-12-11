@@ -10,7 +10,7 @@
 type SearchParams<E> = Pick<SearchParamsMap, Extract<keyof SearchParamsMap, keyof RawSearchParams<E>>> & RawSearchParams<E>;
 ```
 
-Defined in: [src/toolkit/api.ts:199](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L199)
+Defined in: [src/toolkit/api.ts:207](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L207)
 
 Represents the search parameters for a specific search endpoint.
 
@@ -23,3 +23,8 @@ Represents the search parameters for a specific search endpoint.
 ## Remarks
 
 See [SearchParamsMap](../interfaces/SearchParamsMap.md) for the available query parameters.
+
+**See also:**
+
+- [SearchEndpoint](SearchEndpoint.md)
+- [RawSearchParams](RawSearchParams.md)

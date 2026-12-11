@@ -6,7 +6,7 @@
 
 # Interface: SearchItemMap
 
-Defined in: [src/toolkit/api.ts:227](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L227)
+Defined in: [src/toolkit/api.ts:235](https://github.com/stairwaytowonderland/typescript-action-template/blob/main/src/toolkit/api.ts#L235)
 
 Response item attributes returned across GitHub search endpoints.
 
