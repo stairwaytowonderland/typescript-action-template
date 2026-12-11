@@ -1,4 +1,4 @@
-name: 🔔 CI Tests
+name: 🔔 CI Tests & Basic Validation
 
 on:
   pull_request:
@@ -61,7 +61,7 @@ jobs:
   basic-validation:
     name: Basic Validation
     needs: [check-workflow, check-changed]
-    if: always() && (needs.check-workflow.outputs.is_workflow_call == 'true' || needs.check-changed.outputs.result == 'true')
+    if: always() && (needs.check-workflow.outputs.is_workflow_call == 'true' || needs.check-changed.outputs.result == 'true' || github.event_name == 'workflow_dispatch')
     strategy:
       matrix:
         node-version: [24, 26]
@@ -74,7 +74,7 @@ jobs:
   test-action:
     name: GitHub Actions Test
     needs: [check-workflow, check-changed]
-    if: always() && (needs.check-workflow.outputs.is_workflow_call == 'true' || needs.check-changed.outputs.result == 'true')
+    if: always() && (needs.check-workflow.outputs.is_workflow_call == 'true' || needs.check-changed.outputs.result == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
