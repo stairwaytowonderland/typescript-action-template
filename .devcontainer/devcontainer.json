@@ -1,7 +1,7 @@
 {
 	"name": "GitHub Actions (TypeScript)",
 	"image": "mcr.microsoft.com/devcontainers/typescript-node:20",
-	"postCreateCommand": "npm install",
+	"postCreateCommand": "npm ci",
 	"customizations": {
 		"codespaces": {
 			"openFiles": ["README.md"]
@@ -27,6 +27,7 @@
 				"rvest.vs-code-prettier-eslint",
 				"streetsidesoftware.code-spell-checker",
 				"psulek-solo.typedoc-live-preview",
+				"tamasfe.even-better-toml",
 				"timonwong.shellcheck",
 				"yahyabatulu.vscode-markdown-alert",
 				"yzhang.markdown-all-in-one"
