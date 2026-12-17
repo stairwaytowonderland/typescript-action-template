@@ -130,3 +130,5 @@ out/
 !/typedoc.local.json
 **/docs-site/
 .index.md
+
+.devcontainer/devcontainer-lock.json
