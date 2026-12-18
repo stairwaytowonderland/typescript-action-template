@@ -5,7 +5,7 @@ on:
     - cron: '30 5 * * *'
   # Use pull_request_target to have access to a token with write permissions on the repository
   # To use pull_request, set the secrets to the organization 'Dependabot secrets' settings.
-  pull_request_target:
+  pull_request:
     branches:
       - main
 
@@ -34,8 +34,8 @@ jobs:
         uses: stairwaytowonderland/actions/.github/actions/auth-token-action@v1
         with:
           # github-token: ${{ secrets.github-token }}
-          app-private-key: ${{ secrets.ORG_REPO_USER_PRIVATE_KEY }}
-          app-client-id: ${{ vars.ORG_REPO_USER_APP_ID }}
+          app-private-key: ${{ github.actor == 'dependabot[bot]' && secrets.APP_PRIVATE_KEY || secrets.ORG_REPO_USER_PRIVATE_KEY }}
+          app-client-id: ${{ github.actor == 'dependabot[bot]' && secrets.APP_CLIENT_ID || vars.ORG_REPO_USER_APP_ID }}
 
       - uses: stairwaytowonderland/add-to-project@v1
         with:
