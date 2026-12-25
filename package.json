@@ -96,7 +96,7 @@
 	"devDependencies": {
 		"@actions/core": "^3.0.0",
 		"@actions/github": "^9.0.0",
-		"@clean-jsdoc-theme/typedoc": "^5.5.0",
+		"@clean-jsdoc-theme/typedoc": "^5.5.1",
 		"@emnapi/runtime": "^1.11.3",
 		"@emnapi/wasi-threads": "^2.0.1",
 		"@eslint/compat": "^2.0.2",
@@ -113,20 +113,20 @@
 		"@semantic-release/git": "^10.0.1",
 		"@types/jest": "^30.0.0",
 		"@types/node": "^26.1.2",
-		"@typescript-eslint/eslint-plugin": "^8.76.0",
+		"@typescript-eslint/eslint-plugin": "^8.77.0",
 		"concurrently": "^10.0.6",
 		"conventional-changelog-conventionalcommits": "^9.3.1",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-github": "^6.0.0",
-		"eslint-plugin-jest": "^29.17.1",
+		"eslint-plugin-jest": "^29.18.3",
 		"eslint-plugin-prettier": "^5.5.5",
-		"globals": "^17.4.0",
+		"globals": "^17.15.1",
 		"jest": "^30.2.0",
 		"prettier": "3.10.3",
-		"rimraf": "^6.1.5",
+		"rimraf": "^6.1.6",
 		"rollup": "^4.71.1",
-		"rollup-plugin-license": "^3.7.2",
+		"rollup-plugin-license": "^3.8.0",
 		"semantic-release": "^25.0.9",
 		"semantic-release-export-data": "^1.2.0",
 		"ts-jest": "^29.4.12",
@@ -135,7 +135,7 @@
 		"typedoc-plugin-coverage": "^4.0.3",
 		"typedoc-plugin-markdown": "^4.13.1",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.76.0"
+		"typescript-eslint": "^8.77.0"
 	},
 	"optionalDependencies": {
 		"@rollup/rollup-linux-x64-gnu": "*"
